@@ -95,10 +95,21 @@ except Exception as e:
     AadhaarSecureQr = PurePythonAadhaarSecureQr  # type: ignore
 
 try:
+    import cv2
+    import numpy as np
+except Exception as e:
+    cv2 = None
+    np = None
+
+try:
     import zxingcpp
 except Exception as e:
-    logging.getLogger("krishiconnect.aadhaar_kyc").warning("zxingcpp import failed: %s", e)
-    zxingcpp = None  # type: ignore
+    zxingcpp = None
+
+try:
+    from pyzbar import pyzbar
+except Exception as e:
+    pyzbar = None
 
 logger = logging.getLogger("krishiconnect.aadhaar_kyc")
 
@@ -190,8 +201,8 @@ def compute_kyc_dedup_hash(name: str, dob: str, pincode: str, secret: Optional[s
 
 def extract_qr_from_image(image_bytes: bytes) -> str:
     """
-    Extract dense Aadhaar Secure QR payload text from uploaded image using zxingcpp.
-    Includes contrast & grayscale auto-tuning for challenging scans.
+    Extract dense Aadhaar Secure QR payload text from uploaded image using zxingcpp, pyzbar, and OpenCV.
+    Includes multi-stage preprocessing: grayscale, contrast enhancement, thresholding, and adaptive resizing.
     """
     try:
         img = Image.open(io.BytesIO(image_bytes))
@@ -201,26 +212,56 @@ def extract_qr_from_image(image_bytes: bytes) -> str:
     if img.mode not in ("RGB", "L"):
         img = img.convert("RGB")
 
-    if zxingcpp is None:
-        raise HTTPException(
-            status_code=500,
-            detail="Barcode scanner module (zxing-cpp) is not available in this environment. Please scan using live camera or enter the QR payload.",
-        )
+    qr_text = ""
 
-    # Pass 1: Standard barcode extraction
-    barcodes = zxingcpp.read_barcodes(img)
-
-    # Pass 2: Grayscale and contrast enhanced fallback
-    if not barcodes:
+    # 1. Try zxingcpp if available
+    if zxingcpp is not None:
         try:
-            from PIL import ImageEnhance, ImageOps
-            gray = ImageOps.grayscale(img)
-            enhanced = ImageEnhance.Contrast(gray).enhance(2.2)
-            barcodes = zxingcpp.read_barcodes(enhanced)
+            barcodes = zxingcpp.read_barcodes(img)
+            if not barcodes:
+                from PIL import ImageEnhance, ImageOps
+                gray = ImageOps.grayscale(img)
+                enhanced = ImageEnhance.Contrast(gray).enhance(2.5)
+                barcodes = zxingcpp.read_barcodes(enhanced)
+            if not barcodes and cv2 is not None and np is not None:
+                arr = np.array(img)
+                gray_cv = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+                thresh = cv2.adaptiveThreshold(gray_cv, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)
+                barcodes = zxingcpp.read_barcodes(thresh)
+            if barcodes and barcodes[0].text:
+                qr_text = barcodes[0].text
         except Exception:
             pass
 
-    if not barcodes:
+    # 2. Fallback to pyzbar if zxingcpp failed or unavailable
+    if not qr_text and pyzbar is not None:
+        try:
+            decoded_objects = pyzbar.decode(img)
+            if not decoded_objects and cv2 is not None and np is not None:
+                arr = np.array(img)
+                gray_cv = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+                resized = cv2.resize(gray_cv, (0, 0), fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+                decoded_objects = pyzbar.decode(resized)
+            if decoded_objects:
+                qr_text = decoded_objects[0].data.decode("utf-8", errors="ignore")
+        except Exception:
+            pass
+
+    # 3. Fallback to OpenCV QRCodeDetector if available
+    if not qr_text and cv2 is not None and np is not None:
+        try:
+            arr = np.array(img)
+            detector = cv2.QRCodeDetector()
+            val, _, _ = detector.detectAndDecode(arr)
+            if not val:
+                gray_cv = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+                val, _, _ = detector.detectAndDecode(gray_cv)
+            if val:
+                qr_text = val
+        except Exception:
+            pass
+
+    if not qr_text:
         raise HTTPException(
             status_code=400,
             detail=(
@@ -228,10 +269,6 @@ def extract_qr_from_image(image_bytes: bytes) -> str:
                 "well-focused, well-lit, and uncropped. For best results, use a high-resolution photo or PDF crop."
             ),
         )
-
-    qr_text = barcodes[0].text
-    if not qr_text:
-        raise HTTPException(status_code=400, detail="QR code found but returned empty content.")
 
     return qr_text
 

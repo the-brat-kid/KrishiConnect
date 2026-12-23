@@ -204,8 +204,12 @@ export function AadhaarKycWidget({ onVerified, className = "" }: AadhaarKycWidge
           await scanner.start(
             { facingMode: "environment" },
             {
-              fps: 12,
-              qrbox: { width: 280, height: 280 },
+              fps: 15,
+              qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
+                const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                const size = Math.floor(minEdge * 0.75);
+                return { width: size, height: size };
+              },
               aspectRatio: 1.0,
             },
             async (decodedText: string) => {
