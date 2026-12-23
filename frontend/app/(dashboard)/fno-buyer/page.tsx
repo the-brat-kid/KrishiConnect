@@ -256,10 +256,10 @@ export default function FnOBuyerPortal() {
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            F&amp;O Commodity Demand &amp; Live Farmer Bidding
+            F&amp;O Buyer Exchange
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-            Inspect crop demand by location, discover verified farmers &amp; harvest lots, and participate in live auctions.
+          <p className="text-xs text-zinc-400 mt-1">
+            Location demand, farmers &amp; live bidding.
           </p>
         </div>
       </div>
@@ -343,9 +343,6 @@ export default function FnOBuyerPortal() {
                 <MapPin className="h-5 w-5 text-sky-400" />
                 <span>Location-Wise Commodity Demand &amp; Supply Matrix</span>
               </CardTitle>
-              <CardDescription>
-                See exactly which State, District &amp; Mandi Hub has demand for which crop and where farmer supply exists.
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {isLoading ? (

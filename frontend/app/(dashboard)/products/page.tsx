@@ -608,10 +608,10 @@ export default function ProductsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Package className="h-8 w-8 text-primary" />
-            Crops Inventory &amp; Live Auto-Bidding
+            Crops Inventory &amp; Bidding
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Manage crop inventory, daily mandi rates &amp; live buyer auctions.
+          <p className="text-muted-foreground text-xs mt-1">
+            Manage stock &amp; buyer auctions.
           </p>
         </div>
 
@@ -637,7 +637,7 @@ export default function ProductsPage() {
             <div className="text-2xl font-bold text-foreground">
               <AnimatedNumber value={inventoryList.length} suffix=" Lots" springOptions={{ bounce: 0, duration: 1600 }} />
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">Across tubers, pulses, vegetables & grains</p>
+            <p className="text-xs text-muted-foreground mt-0.5">All categories</p>
           </CardContent>
         </Card>
 
@@ -653,7 +653,7 @@ export default function ProductsPage() {
                 <AnimatedNumber value={liveAuctionsCount} suffix=" Lots in Bidding" springOptions={{ bounce: 0, duration: 1600 }} />
               </span>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">Automated buyer increments active</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Live buyer bidding</p>
           </CardContent>
         </Card>
 
@@ -664,7 +664,7 @@ export default function ProductsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">100% Calibrated</div>
-            <p className="text-xs text-muted-foreground mt-0.5">Pre-populated with today&apos;s verified APMC modal rates</p>
+            <p className="text-xs text-muted-foreground mt-0.5">APMC modal rates</p>
           </CardContent>
         </Card>
       </div>

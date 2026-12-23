@@ -314,37 +314,15 @@ export default function LoginPage() {
 
       <div className="relative z-10 space-y-5">
         {/* Header */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 text-xs font-bold">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{t("login.secureBadge")}</span>
-            </div>
-            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/15 bg-white/5 text-[11px] font-semibold text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-emerald-400" />
-              <span>7 Dedicated Portals</span>
-            </div>
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 text-xs font-bold">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{t("login.secureBadge")}</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-plus-jakarta">
             {t("login.title")}
           </h1>
-
-          <div className="min-h-[22px] flex items-center overflow-hidden">
-            <TypingText
-              text={[
-                "Separate portals for Farmers, F&O Buyers, Renters & Labs.",
-                "Aadhaar & PAN KYC required before verified trade.",
-                "Live location-wise crop demand & auction bidding.",
-              ]}
-              duration={35}
-              holdDelay={1800}
-              loop={true}
-              className="text-xs font-semibold text-emerald-400/90 font-mono tracking-tight"
-            >
-              <TypingTextCursor className="ml-1 h-3.5 w-1 rounded-full bg-emerald-400" />
-            </TypingText>
-          </div>
         </div>
 
         {/* STEP 1 RIGHT AT LOGIN: WHO IS SIGNING IN? */}
@@ -541,7 +519,7 @@ export default function LoginPage() {
                 {isSendingOtp ? (
                   <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {t("login.sendingOtp")}</span>
                 ) : (
-                  <span className="flex items-center gap-2">Send Verification Code <ArrowRight className="h-4 w-4" /></span>
+                  <span className="flex items-center gap-2">Send Code <ArrowRight className="h-4 w-4" /></span>
                 )}
               </Button>
             </form>
@@ -624,7 +602,7 @@ export default function LoginPage() {
         <div className="pt-2 border-t border-white/10 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-bold text-foreground flex items-center gap-1.5 uppercase text-[11px] tracking-wider">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> Quick Role Demo Portals:
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> Demo Portals
             </span>
           </div>
 

@@ -35,7 +35,7 @@ export function KycGateBanner({ actionLabel = "publish listings, participate in 
               </span>
             </div>
             <p className="text-xs text-amber-100/80 mt-0.5">
-              Your account is currently unverified. Complete Aadhaar or PAN verification to {actionLabel}.
+              Verify Aadhaar or PAN to {actionLabel}.
             </p>
           </div>
         </div>
@@ -59,7 +59,7 @@ export function KycGateBanner({ actionLabel = "publish listings, participate in 
               <span>Aadhaar or PAN Verification</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Complete either PAN or Aadhaar verification to unlock your verified partner badge and portal actions.
+              Verify PAN or Aadhaar to unlock your account.
             </DialogDescription>
           </DialogHeader>
           <KycVerificationHub onVerified={() => setOpen(false)} />

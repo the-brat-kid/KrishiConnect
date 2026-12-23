@@ -139,5 +139,5 @@ def health():
 
 @app.post("/webhook/payment")
 async def root_webhook_payment(request: Request, db = Depends(payments.get_db)):
-    """Direct FreePay GpayReader Android Listener compatibility endpoint."""
+    """Direct UPI GpayReader Android Listener compatibility endpoint."""
     return await payments.upi_payment_webhook(request, db)

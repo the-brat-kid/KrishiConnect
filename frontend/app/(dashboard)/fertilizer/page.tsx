@@ -340,10 +340,10 @@ function FertilizerContent() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              Fertilizers Cost Per Acre &amp; Government Subsidies
+              Fertilizers &amp; Subsidies
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              Per-acre cost, application schedules &amp; NBS subsidy benchmarks.
+            <p className="text-xs text-muted-foreground">
+              Per-acre cost, doses &amp; subsidy benchmarks.
             </p>
           </div>
 

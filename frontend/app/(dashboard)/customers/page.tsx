@@ -292,10 +292,10 @@ export default function CustomersPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Users className="h-8 w-8 text-primary" />
-            Crop Buyers &amp; Customer Directory
+            Buyers &amp; Directory
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Verified mandi buyers, food mills &amp; billing clients.
+          <p className="text-muted-foreground text-xs mt-1">
+            Mandi buyers, mills &amp; customers.
           </p>
         </div>
 
@@ -340,9 +340,6 @@ export default function CustomersPage() {
                   </span>
                   <div>
                     <CardTitle className="text-lg font-bold">Request Buyer Match</CardTitle>
-                    <CardDescription className="text-xs">
-                      Submit crop details to connect with mandi traders and mills.
-                    </CardDescription>
                   </div>
                 </div>
               </div>

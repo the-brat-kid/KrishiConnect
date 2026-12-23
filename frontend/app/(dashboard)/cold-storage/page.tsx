@@ -371,10 +371,10 @@ function ColdStorageContent() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-editorial">
-            Pan-India Cold Storage Network
+            Cold Storage
           </h1>
-          <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
-            Book climate chambers, track live telemetry &amp; manage e-NWR receipts.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Book storage chambers &amp; track availability.
           </p>
         </div>
 

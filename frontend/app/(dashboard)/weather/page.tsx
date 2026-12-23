@@ -242,10 +242,10 @@ export default function FarmWeatherPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2 font-plus-jakarta">
             <CloudSun className="h-7 w-7 text-primary drop-shadow-[0_0_10px_rgba(20,122,77,0.5)]" />
-            <span>Farm Weather &amp; Radar</span>
+            <span>Weather &amp; Radar</span>
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-            Live wind, rain radar &amp; spray forecast for your selected mandi.
+          <p className="text-muted-foreground text-xs mt-1">
+            Wind, rain radar &amp; spray forecast.
           </p>
         </div>
 

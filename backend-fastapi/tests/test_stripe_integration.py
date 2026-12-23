@@ -158,7 +158,7 @@ async def run_tests():
         print(f"✅ 8. Stripe Webhook API handled successfully: {res_wh.json()}")
 
         # ------------------------------------------------------------------
-        # G. FreePay (FreePaymentGateway) 0% Fee P2P UPI Tests
+        # G. 0% Fee P2P UPI Gateway Tests
         # ------------------------------------------------------------------
         # Create a second test invoice for UPI
         test_upi_inv_id = str(uuid.uuid4())
@@ -178,7 +178,7 @@ async def run_tests():
             )
             session.add(upi_inv)
             await session.commit()
-            print(f"✅ 9. Created FreePay UPI Test Invoice {upi_inv.invoice_number}")
+            print(f"✅ 9. Created UPI Test Invoice {upi_inv.invoice_number}")
 
         # 1. Create UPI QR order
         res_upi_qr = await client.post(
@@ -188,7 +188,7 @@ async def run_tests():
         assert res_upi_qr.status_code == 200
         upi_qr_data = res_upi_qr.json()
         upi_tn = upi_qr_data["tn"]
-        print(f"✅ 10. FreePay Dynamic UPI QR Created: tn={upi_tn}, VPA={upi_qr_data['upiVpa']}")
+        print(f"✅ 10. Dynamic UPI QR Created: tn={upi_tn}, VPA={upi_qr_data['upiVpa']}")
         assert upi_tn.startswith("krishi_inv_")
         assert "upi://pay" in upi_qr_data["upiUrl"]
 
@@ -196,7 +196,7 @@ async def run_tests():
         res_status = await client.get(f"/api/v1/payments/upi/status/{upi_tn}")
         assert res_status.status_code == 200
         assert res_status.json()["status"] == "pending"
-        print("✅ 11. FreePay Status Polling verified: status=pending")
+        print("✅ 11. UPI Status Polling verified: status=pending")
 
         # 3. Simulate Android GPay/PhonePe Listener Webhook notification
         gpay_webhook_payload = {
@@ -209,13 +209,13 @@ async def run_tests():
         res_upi_wh = await client.post("/webhook/payment", json=gpay_webhook_payload)
         assert res_upi_wh.status_code == 200
         assert res_upi_wh.json()["status"] == "success"
-        print(f"✅ 12. FreePay Android GpayReader Webhook processed successfully: {res_upi_wh.json()}")
+        print(f"✅ 12. UPI Android GpayReader Webhook processed successfully: {res_upi_wh.json()}")
 
         # 4. Re-check polling status (must now be paid)
         res_status_after = await client.get(f"/api/v1/payments/upi/status/{upi_tn}")
         assert res_status_after.status_code == 200
         assert res_status_after.json()["status"] == "paid"
-        print("✅ 13. FreePay Client Watcher verified status update: status=paid")
+        print("✅ 13. UPI Client Watcher verified status update: status=paid")
 
         # 5. Verify database invoice status is now 'paid' via upi
         res_inv_upi = await client.get(f"/api/v1/invoices/public/{test_upi_inv_id}")
@@ -256,7 +256,7 @@ async def run_tests():
         assert res_status_confirm.json()["status"] == "paid"
         print("✅ 15. Explicit UPI Confirmation & UTR verified: status=paid")
 
-    print("\n🎉 ALL 15 TESTS (STRIPE + FREEPAY ZERO-FEE UPI GATEWAY + UTR CONFIRM) PASSED 100%!")
+    print("\n🎉 ALL 15 TESTS (STRIPE + ZERO-FEE UPI GATEWAY + UTR CONFIRM) PASSED 100%!")
 
 if __name__ == "__main__":
     asyncio.run(run_tests())

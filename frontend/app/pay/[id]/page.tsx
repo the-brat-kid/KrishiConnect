@@ -213,7 +213,7 @@ export default function PublicPaymentPage() {
           <div className="bg-gradient-to-r from-emerald-900/90 via-emerald-950/80 to-black/90 p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10">
             <div>
               <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                <Receipt className="w-4 h-4" /> KrishiConnect Digital Invoice
+                <Receipt className="w-4 h-4" /> KrishiConnect Invoice
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold mt-1 text-white tracking-tight">
                 #{invoice.invoice_number}
@@ -360,7 +360,7 @@ export default function PublicPaymentPage() {
                   </div>
                   <h3 className="text-lg font-bold text-white">Payment Settled</h3>
                   <p className="text-xs text-emerald-200/80 max-w-md mx-auto">
-                    This invoice was settled via {invoice.payment_method || "UPI"}. Thank you for your business!
+                    Paid via {invoice.payment_method || "UPI"}.
                   </p>
                   <button
                     onClick={() => window.print()}
@@ -419,9 +419,9 @@ export default function PublicPaymentPage() {
                         <Banknote className="w-6 h-6" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="font-bold text-white text-base">Cash on Hand / Delivery</h4>
-                        <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                          Settle the amount of <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> in cash directly with <strong className="text-white">{invoice.business?.name}</strong> upon receiving your produce.
+                        <h4 className="font-bold text-white text-base">Cash on Delivery</h4>
+                        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                          Pay <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> in cash to <strong className="text-white">{invoice.business?.name}</strong>.
                         </p>
                       </div>
                       <button
@@ -439,7 +439,7 @@ export default function PublicPaymentPage() {
                     </div>
                   )}
 
-                  {/* UPI QR Flow with FreePay Real-Time Auto-Verification */}
+                  {/* UPI QR Flow with Real-Time Auto-Verification */}
                   {payMethod === "upi" && (
                     <div className="max-w-md mx-auto">
                       <PaymentQR
@@ -462,9 +462,9 @@ export default function PublicPaymentPage() {
                         <Clock className="w-6 h-6" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="font-bold text-white text-base">Pay Later / Credit Balance</h4>
-                        <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                          This invoice of <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> will remain recorded as receivable under your account with <strong className="text-white">{invoice.business?.name}</strong>.
+                        <h4 className="font-bold text-white text-base">Pay Later</h4>
+                        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                          <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> due to <strong className="text-white">{invoice.business?.name}</strong>.
                         </p>
                       </div>
                       <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-300">
@@ -480,8 +480,8 @@ export default function PublicPaymentPage() {
         </div>
 
         {/* Footer */}
-        <div className="text-center text-xs text-muted-foreground space-y-1">
-          <p>Powered by KrishiConnect Agriculture Management Platform</p>
+        <div className="text-center text-xs text-muted-foreground">
+          <p>KrishiConnect</p>
         </div>
       </div>
     </div>

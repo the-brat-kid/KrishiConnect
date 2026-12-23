@@ -131,10 +131,10 @@ export default function EquipmentRentalPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Farm Equipment &amp; Machinery
+            Farm Equipment
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
-            Rent tractors, harvesters, seeders &amp; drones directly from verified local rental hubs.
+          <p className="text-xs text-muted-foreground mt-1">
+            Rent machinery from local hubs.
           </p>
         </div>
 

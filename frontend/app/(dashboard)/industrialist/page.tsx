@@ -96,10 +96,10 @@ export default function IndustrialistDashboard() {
           <Factory className="h-3.5 w-3.5 mr-1" /> Small Scale Industrialist &amp; Processing Portal
         </Badge>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          Agro-Processing &amp; Raw Material Supply Hub
+          Processing &amp; Supply Hub
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-          Post mill-gate crop procurement demands, book commercial haulage, and reserve cold chain chambers.
+        <p className="text-xs text-zinc-400 mt-1">
+          Raw material procurement, freight &amp; cold storage.
         </p>
       </div>
 
@@ -121,8 +121,7 @@ export default function IndustrialistDashboard() {
         <TabsContent value="sourcing" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-1 border-white/15 bg-black/55">
             <CardHeader>
-              <CardTitle className="text-base text-white">Post Mill-Gate Requirement</CardTitle>
-              <CardDescription>Source directly from verified farmers.</CardDescription>
+              <CardTitle className="text-base text-white">Post Requirement</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handlePostProcurement} className="space-y-3">

@@ -155,12 +155,12 @@ export default function HomePage() {
         <div className="space-y-4 sm:space-y-6 animate-page-enter">
           {/* High-Impact Responsive Headline */}
           <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-light tracking-tight text-foreground leading-[1.15] sm:leading-[1.08] font-plus-jakarta">
-            Sovereign trade at the <span className="font-extrabold text-primary">farm gate.</span>
+            Direct trade at the <span className="font-extrabold text-primary">farm gate.</span>
           </h1>
 
           {/* Clean Subcopy */}
-          <p className="text-sm sm:text-base text-muted-foreground font-normal leading-relaxed max-w-xl">
-            Live APMC mandi rates, freight routing, and instant GST billing for farmers and traders.
+          <p className="text-sm sm:text-base text-muted-foreground font-normal max-w-md">
+            Mandi rates, logistics, and instant UPI billing.
           </p>
 
           {/* Phone-Compatible Focused Action Area */}
@@ -191,7 +191,7 @@ export default function HomePage() {
       {/* 3. Responsive Quiet Footer */}
       <footer className="relative z-20 w-full px-4 sm:px-12 md:px-16 py-4 sm:pb-6 sm:pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[11px] text-muted-foreground border-t border-border/40 sm:border-0 bg-background/40 sm:bg-transparent backdrop-blur-xs sm:backdrop-blur-none">
         <span className="text-center sm:text-left">
-          © {new Date().getFullYear()} KrishiConnect. Pan-India Agricultural Exchange OS.
+          © {new Date().getFullYear()} KrishiConnect
         </span>
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
           <Link href="/contact" className="hover:text-primary transition-colors font-medium">

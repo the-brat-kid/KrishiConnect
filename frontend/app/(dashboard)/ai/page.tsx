@@ -368,20 +368,12 @@ export default function AiIntelligenceHubPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-white/10 pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] uppercase tracking-wider">
-              Gemini Vision + Live APMC Intelligence
-            </Badge>
-            <Badge className="bg-white/10 text-muted-foreground border border-white/10 text-[10px]">
-              {selectedState || "Pan-India"}
-            </Badge>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
             <Sparkles className="h-7 w-7 text-emerald-400" />
-            KrishiAI Command Hub
+            KrishiAI
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
-            Multimodal Crop Disease Doctor, Cross-Mandi Freight Arbitrage Optimizer, and Govt Subsidy Matcher.
+          <p className="text-xs text-muted-foreground mt-1">
+            Crop diagnostics, arbitrage &amp; subsidy matcher.
           </p>
         </div>
 

@@ -188,10 +188,10 @@ export default function FarmerMandiBidsPage() {
           <Gavel className="h-3.5 w-3.5 mr-1" /> Farmer Mandi Auctions &amp; Buyer Demands
         </Badge>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-          Sell Harvest Lots &amp; Bid on F&amp;O Buyer Demands
+          Harvest Lots &amp; Buyer Demands
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-          List your harvested produce for institutional F&amp;O buyers to bid on, or submit supply offers on active buyer demands.
+        <p className="text-xs text-zinc-400 mt-1">
+          Sell harvest produce or bid on live buyer demands.
         </p>
       </div>
 

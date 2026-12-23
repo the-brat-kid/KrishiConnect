@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     STRIPE_CURRENCY: str = "inr"
     FRONTEND_URL: str = "http://localhost:3000"
 
-    # FreePay UPI Gateway
+    # UPI Gateway
     MERCHANT_UPI_ID: str = "harshsrivastava0315@pingpay"
     MERCHANT_UPI_NAME: str = "KrishiConnect"
 

@@ -20,7 +20,7 @@ class Payment(Base):
     payment_method: Mapped[str] = mapped_column(String, default="stripe", nullable=True)
     currency: Mapped[str] = mapped_column(String, default="inr", nullable=True)
     
-    # FreePay UPI Transaction Note
+    # UPI Transaction Note
     upi_tn: Mapped[str] = mapped_column(String, nullable=True)
     
     # Stripe identifiers

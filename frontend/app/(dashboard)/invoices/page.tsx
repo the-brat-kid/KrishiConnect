@@ -222,8 +222,8 @@ export default function InvoicesPage() {
             <Receipt className="h-8 w-8 text-primary drop-shadow-[0_0_10px_rgba(20,122,77,0.5)]" />
             <span>Invoices &amp; Receivables</span>
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Billing, UPI verification &amp; customer balances.
+          <p className="text-xs text-muted-foreground">
+            Billing &amp; UPI receipts.
           </p>
         </div>
 

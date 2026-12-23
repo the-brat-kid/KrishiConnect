@@ -115,8 +115,8 @@ export default function RateTrendsPage() {
             <LineChartIcon className="h-8 w-8 text-primary" />
             7-Day Rate Trends
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 flex flex-wrap items-center gap-2">
-            <span>Weekly price analytics across APMC commodities.</span>
+          <p className="text-muted-foreground text-xs mt-1 flex flex-wrap items-center gap-2">
+            <span>Weekly APMC price history.</span>
             <span className="text-xs inline-flex items-center gap-1 opacity-80">
               <Calendar className="h-3 w-3" />
               {columns[0] && columns[columns.length - 1] ? `${columns[0]} – ${columns[columns.length - 1]}` : "Last 7 Days"}

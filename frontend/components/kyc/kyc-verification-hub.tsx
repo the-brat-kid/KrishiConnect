@@ -171,7 +171,7 @@ export function KycVerificationHub({ onVerified, className = "" }: KycVerificati
           </div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
-            <span>All Marketplace &amp; Portal Actions Unlocked</span>
+            <span>Verified Account</span>
           </div>
         </div>
       ) : (
@@ -183,7 +183,7 @@ export function KycVerificationHub({ onVerified, className = "" }: KycVerificati
             <div>
               <h3 className="text-base font-bold text-white">Account Unverified — KYC Pending</h3>
               <p className="text-xs text-amber-200/90 mt-0.5">
-                You will not be marked as verified until you verify either your <strong>Aadhaar Card</strong> or <strong>PAN Card</strong>.
+                Verify Aadhaar or PAN to unlock verified actions.
               </p>
             </div>
           </div>
@@ -267,7 +267,6 @@ export function KycVerificationHub({ onVerified, className = "" }: KycVerificati
                     required
                     className="h-10 bg-black/50 border-white/15 font-mono uppercase text-sm text-white"
                   />
-                  <span className="text-[10px] text-zinc-400 block">Format: 5 Letters + 4 Digits + 1 Letter</span>
                 </div>
 
                 <div className="space-y-1.5">
@@ -336,12 +335,11 @@ export function KycVerificationHub({ onVerified, className = "" }: KycVerificati
                   <Input
                     value={aadhaarNumber}
                     onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                    placeholder="12-digit UIDAI Aadhaar"
+                    placeholder="12-digit Aadhaar"
                     maxLength={12}
                     required
                     className="h-10 bg-black/50 border-white/15 font-mono text-sm text-white"
                   />
-                  <span className="text-[10px] text-zinc-400 block">Validated via UIDAI Verhoeff checksum (never stored in raw form)</span>
                 </div>
 
                 <div className="space-y-1.5">
@@ -428,9 +426,8 @@ export function KycVerificationHub({ onVerified, className = "" }: KycVerificati
 
           <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
             <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <Lock className="h-3.5 w-3.5" /> Only masked ID &amp; salted hash stored
+              <Lock className="h-3.5 w-3.5" /> Masked &amp; encrypted KYC
             </span>
-            <span>Mandatory before verified marketplace actions</span>
           </div>
         </div>
       )}

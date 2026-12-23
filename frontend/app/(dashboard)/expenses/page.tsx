@@ -297,10 +297,10 @@ export default function FarmExpensesPage() {
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
             <Wallet className="h-7 w-7 text-emerald-400" />
-            Farm Expense &amp; Input Cost Ledger
+            Farm Expenses
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Track seeds, fertilizers, tractor rentals, labour, and freight costs to calculate true net farm profit.
+          <p className="text-xs text-muted-foreground mt-1">
+            Track seeds, fertilizer, machinery &amp; freight costs.
           </p>
         </div>
 

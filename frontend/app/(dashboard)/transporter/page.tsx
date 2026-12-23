@@ -144,10 +144,10 @@ export default function TransporterPortalPage() {
           <Truck className="h-3.5 w-3.5 mr-1" /> Dedicated Transporter &amp; Fleet Portal
         </Badge>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          Agri Fleet Management &amp; Live Load Board
+          Fleet &amp; Load Board
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-          Register your trucks, manage operating corridors, and accept agricultural freight requests from farmers and buyers.
+        <p className="text-xs text-zinc-400 mt-1">
+          Manage vehicles &amp; freight requests.
         </p>
       </div>
 
@@ -191,9 +191,8 @@ export default function TransporterPortalPage() {
             <CardHeader>
               <CardTitle className="text-lg text-white flex items-center gap-2">
                 <Navigation className="h-5 w-5 text-amber-400" />
-                <span>Agricultural Freight Requests &amp; Active Trips</span>
+                <span>Freight Requests &amp; Trips</span>
               </CardTitle>
-              <CardDescription>Accept open farm-to-mandi haulage requests or update trip transit milestones.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {isLoading ? (

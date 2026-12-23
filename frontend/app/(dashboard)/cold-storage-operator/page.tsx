@@ -117,10 +117,10 @@ export default function ColdStorageOperatorPortal() {
           <Snowflake className="h-3.5 w-3.5 mr-1" /> Dedicated Cold Storage Operator Portal
         </Badge>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          Cold Chain Inventory &amp; Chamber Reservations
+          Cold Storage Vaults &amp; Bookings
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-          Register climate-controlled vaults, monitor capacity &amp; manage farmer/buyer storage bookings.
+        <p className="text-xs text-zinc-400 mt-1">
+          Manage capacity &amp; chamber reservations.
         </p>
       </div>
 
@@ -159,8 +159,7 @@ export default function ColdStorageOperatorPortal() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-1 border-white/15 bg-black/55 backdrop-blur-xl">
               <CardHeader>
-                <CardTitle className="text-lg text-white">Register Cold Storage Unit</CardTitle>
-                <CardDescription>Immediately discoverable by farmers &amp; F&amp;O buyers.</CardDescription>
+                <CardTitle className="text-lg text-white">Register Cold Storage</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleAdd} className="space-y-3.5">

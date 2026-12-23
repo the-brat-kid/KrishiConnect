@@ -252,7 +252,7 @@ export function PaymentQR({
             href="/settings"
             className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
           >
-            Change UPI ID in Settings
+            Edit UPI ID
           </Link>
         </div>
       </div>
@@ -261,7 +261,7 @@ export function PaymentQR({
       <div className="w-full pt-3 border-t border-white/10 space-y-3">
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400 shrink-0" />
-          <span>Listening for UPI confirmation...</span>
+          <span>Waiting for payment...</span>
         </div>
 
         {/* Verification Actions */}
@@ -300,7 +300,7 @@ export function PaymentQR({
               onClick={() => setShowUtrField(true)}
               className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
             >
-              + Add Bank UTR / Reference No (Optional)
+              + Add UTR (Optional)
             </button>
           ) : (
             <div className="flex gap-2">

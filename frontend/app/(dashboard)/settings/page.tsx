@@ -255,10 +255,10 @@ export default function SettingsPage() {
         <div className="space-y-1">
           <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-md flex items-center gap-2.5">
             <Settings className="h-8 w-8 text-emerald-400 drop-shadow-[0_0_10px_rgba(20,122,77,0.5)]" />
-            <span>Business Profile &amp; Settings</span>
+            <span>Settings</span>
           </h1>
           <p className="text-sm font-medium text-zinc-200 drop-shadow-sm">
-            Trade credentials, UPI routing &amp; GST profile.
+            Profile, UPI &amp; KYC.
           </p>
         </div>
       </div>
@@ -276,7 +276,7 @@ export default function SettingsPage() {
             }`}
           >
             <Store className="h-4 w-4" />
-            <span>Business Profile &amp; FreePay UPI</span>
+            <span>Profile &amp; UPI</span>
           </button>
 
           <button
@@ -319,15 +319,10 @@ export default function SettingsPage() {
             <div className="liquid-glass p-6 sm:p-8 rounded-3xl border border-white/20 bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.4),0_12px_40px_rgba(0,0,0,0.5)] space-y-6">
               {/* Card Subheader */}
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div className="space-y-0.5">
-                  <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-emerald-400" />
-                    <span>Business &amp; Farm Identity</span>
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Appears on customer invoices and delivery notes.
-                  </p>
-                </div>
+                <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-emerald-400" />
+                  <span>Business Identity</span>
+                </h2>
               </div>
 
               {/* Identity Form Fields */}
@@ -352,7 +347,7 @@ export default function SettingsPage() {
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground/90 flex items-center gap-1.5">
                     <Sprout className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Portal Role &amp; Business Type</span>
+                    <span>Portal Role</span>
                   </Label>
                   <select
                     value={formData.business_type}
@@ -364,7 +359,7 @@ export default function SettingsPage() {
                     ))}
                   </select>
                   <span className="text-[11px] text-emerald-400/90 block">
-                    Changing role &amp; saving switches directly to that role&apos;s dedicated portal.
+                    Saving switches directly to the selected portal.
                   </span>
                 </div>
 
@@ -372,7 +367,7 @@ export default function SettingsPage() {
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground/90 flex items-center gap-1.5">
                     <Phone className="h-3.5 w-3.5 text-primary" />
-                    <span>Contact Phone / Mobile</span>
+                    <span>Phone</span>
                   </Label>
                   <Input
                     value={formData.phone}
@@ -387,18 +382,15 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground flex items-center gap-2">
                       <Compass className="h-4 w-4 text-emerald-400" />
-                      <span>Farming Region &amp; APMC Mandi</span>
+                      <span>Region &amp; APMC Mandi</span>
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Syncs crop prices, weather telemetry &amp; transport routes.
-                  </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {/* State Selector */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-semibold text-muted-foreground block">
-                        State / Agricultural Territory
+                        State
                       </label>
                       <select
                         value={selectedState}
@@ -416,7 +408,7 @@ export default function SettingsPage() {
                     {/* Mandi Yard Selector */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-semibold text-muted-foreground block">
-                        Primary Mandi Hub Yard
+                        Mandi Hub
                       </label>
                       <select
                         value={selectedPlaceId}
@@ -435,7 +427,7 @@ export default function SettingsPage() {
                   <div className="flex items-center gap-2 text-[11px] text-emerald-400 font-mono pt-1">
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">
-                      Active: {selectedMandiObj.name} • {selectedMandiObj.lat.toFixed(3)}°N, {selectedMandiObj.lon.toFixed(3)}°E
+                      {selectedMandiObj.name} ({selectedMandiObj.district})
                     </span>
                   </div>
                 </div>
@@ -444,57 +436,40 @@ export default function SettingsPage() {
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label className="text-xs font-semibold text-foreground/90 flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-primary" />
-                    <span>Registered Mandi / Farm Address</span>
+                    <span>Address</span>
                     <span className="text-rose-400">*</span>
                   </Label>
                   <Input
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                     required
-                    placeholder="e.g. Bhubaneswar, Odisha or APMC Yard, Karnal Road"
+                    placeholder="e.g. Bhubaneswar, Odisha or APMC Yard"
                     className="h-11 bg-white/[0.04] border-white/15 focus:border-emerald-500/60 focus:bg-white/[0.08] backdrop-blur-xl rounded-xl text-foreground font-medium transition-all"
                   />
                 </div>
               </div>
 
               {/* Tax & Mandi Compliance Section */}
-              <div className="pt-4 border-t border-white/10 space-y-3">
-                <div className="space-y-0.5">
-                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Receipt className="h-4 w-4 text-emerald-400" />
-                    <span>GSTIN &amp; Mandi Tax Compliance</span>
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Section 2(107) of the CGST Act 2017: Primary agricultural produce is 0% GST exempt.
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-foreground/90 flex items-center justify-between">
-                    <span>GST Number / Trade License (Optional)</span>
-                    <span className="text-[11px] text-muted-foreground font-normal">Leave blank if non-GST farmer</span>
-                  </Label>
-                  <Input
-                    value={formData.gst_number}
-                    onChange={(e) => setFormData({ ...formData, gst_number: e.target.value.toUpperCase() })}
-                    placeholder="e.g. 21ABCDE1234F1Z5 or APMC-LIC-2026"
-                    className="h-11 bg-white/[0.04] border-white/15 focus:border-emerald-500/60 focus:bg-white/[0.08] backdrop-blur-xl rounded-xl text-foreground font-mono transition-all uppercase"
-                  />
-                </div>
+              <div className="pt-4 border-t border-white/10 space-y-2">
+                <Label className="text-xs font-semibold text-foreground/90 flex items-center gap-1.5">
+                  <Receipt className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>GSTIN / Trade License (Optional)</span>
+                </Label>
+                <Input
+                  value={formData.gst_number}
+                  onChange={(e) => setFormData({ ...formData, gst_number: e.target.value.toUpperCase() })}
+                  placeholder="e.g. 21ABCDE1234F1Z5"
+                  className="h-11 bg-white/[0.04] border-white/15 focus:border-emerald-500/60 focus:bg-white/[0.08] backdrop-blur-xl rounded-xl text-foreground font-mono transition-all uppercase"
+                />
               </div>
 
-              {/* Real-Time FreePay UPI Routing Section */}
+              {/* Real-Time UPI Routing Section */}
               <div className="pt-4 border-t border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <Zap className="h-4 w-4 text-emerald-400" />
-                      <span>FreePay Real-Time UPI Settlement VPA</span>
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Customer invoices and dynamic payment QR codes automatically settle funds into this VPA.
-                    </p>
-                  </div>
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-emerald-400" />
+                    <span>UPI Settlement ID</span>
+                  </h3>
                   {isUpiValid && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
                       <CheckCircle2 className="h-3 w-3" />
@@ -505,13 +480,13 @@ export default function SettingsPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="upi_id" className="text-xs font-semibold text-foreground/90 flex items-center justify-between">
-                    <span>UPI ID / Virtual Payment Address</span>
-                    <span className="text-[11px] text-emerald-400 font-medium">0% MDR • Instant Bank Transfer</span>
+                    <span>UPI ID</span>
+                    <span className="text-[11px] text-emerald-400 font-medium">0% Fee • Instant</span>
                   </Label>
                   <div className="relative">
                     <Input
                       id="upi_id"
-                      placeholder="e.g. yourname@oksbi, phone@upi, or business@pingpay"
+                      placeholder="yourname@oksbi or phone@upi"
                       value={formData.upi_id}
                       onChange={(e) => setFormData({ ...formData, upi_id: e.target.value })}
                       className="h-11 bg-white/[0.04] border-white/15 focus:border-emerald-500/60 focus:bg-white/[0.08] backdrop-blur-xl rounded-xl text-foreground font-mono transition-all pr-24"
@@ -527,24 +502,16 @@ export default function SettingsPage() {
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Supports Google Pay, PhonePe, Paytm, BHIM, and all scheduled commercial banks across India.
-                  </p>
                 </div>
               </div>
 
-              {/* Email & SMTP Invoicing Dispatch Section */}
+              {/* Email & SMTP Dispatch Section */}
               <div className="pt-4 border-t border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-emerald-400" />
-                      <span>Email &amp; Invoice PDF Dispatch Bridge</span>
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Automatic customer email delivery for invoices, receipts, and transporter manifests.
-                    </p>
-                  </div>
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-emerald-400" />
+                    <span>Email Dispatch</span>
+                  </h3>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <span>SMTP Active</span>
@@ -554,33 +521,30 @@ export default function SettingsPage() {
                 <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <span className="text-muted-foreground">Sender Account:</span>
+                      <span className="text-muted-foreground">Sender:</span>
                       <p className="font-semibold text-foreground font-mono truncate">
                         {user?.email || "queries@phantomstack.me"}
                       </p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">SMTP Gateway:</span>
+                      <span className="text-muted-foreground">SMTP:</span>
                       <p className="font-semibold text-foreground font-mono">
-                        smtp.gmail.com:587 (TLS)
+                        smtp.gmail.com:587
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/5">
-                    <p className="text-[11px] text-muted-foreground">
-                      Attached with auto-generated GST compliance PDF invoices.
-                    </p>
+                  <div className="flex items-center justify-end pt-2 border-t border-white/5">
                     <button
                       type="button"
                       onClick={handleTestEmail}
                       disabled={isTestingEmail}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 hover:text-white transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 hover:text-white transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                     >
                       {isTestingEmail ? (
                         <>
                           <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
-                          <span>Testing Dispatch...</span>
+                          <span>Sending...</span>
                         </>
                       ) : (
                         <>
@@ -601,12 +565,7 @@ export default function SettingsPage() {
               </div>
 
               {/* Action Buttons Bar */}
-              <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Settings are encrypted with 256-bit TLS security.</span>
-                </div>
-
+              <div className="pt-4 border-t border-white/10 flex justify-end">
                 <Button
                   type="submit"
                   disabled={isSaving}
@@ -615,7 +574,7 @@ export default function SettingsPage() {
                   {isSaving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Saving Profile...</span>
+                      <span>Saving...</span>
                     </>
                   ) : (
                     <>
@@ -659,7 +618,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Live FreePay UPI QR Card */}
+          {/* Live UPI QR Card */}
           <div className="liquid-glass p-6 rounded-3xl border border-white/20 bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.4),0_12px_40px_rgba(0,0,0,0.5)] space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
@@ -667,8 +626,8 @@ export default function SettingsPage() {
                   <QrCode className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-foreground">Live FreePay QR Pass</h3>
-                  <p className="text-[11px] text-muted-foreground">Dynamic UPI Settlement</p>
+                  <h3 className="font-bold text-sm text-foreground">Live UPI QR</h3>
+                  <p className="text-[11px] text-muted-foreground">Instant Settlement</p>
                 </div>
               </div>
             </div>
@@ -680,18 +639,18 @@ export default function SettingsPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrCodeDataUrl}
-                    alt="FreePay Real-Time UPI QR"
+                    alt="UPI Payment QR"
                     className="w-full h-auto rounded-lg"
                   />
                   <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-slate-800 tracking-wider uppercase">
                     <Sparkles className="h-3 w-3 text-emerald-600" />
-                    <span>FreePay UPI QR</span>
+                    <span>UPI QR</span>
                   </div>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1 text-center">
                   <p className="text-xs font-bold text-foreground truncate">
-                    {formData.business_name || "KrishiConnect Mandi"}
+                    {formData.business_name || "KrishiConnect"}
                   </p>
                   <p className="text-[11px] font-mono text-emerald-400 truncate">
                     {formData.upi_id}
@@ -701,47 +660,28 @@ export default function SettingsPage() {
             ) : (
               <div className="p-6 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-center space-y-2">
                 <QrCode className="h-10 w-10 text-muted-foreground/50 mx-auto" />
-                <p className="text-xs font-semibold text-foreground">No UPI VPA Configured</p>
+                <p className="text-xs font-semibold text-foreground">No UPI ID</p>
                 <p className="text-[11px] text-muted-foreground">
-                  Enter your UPI ID in the form to generate an instant live payment QR pass.
+                  Add a UPI ID to generate your QR.
                 </p>
               </div>
             )}
-
-            <div className="text-[11px] text-muted-foreground pt-1 space-y-1">
-              <div className="flex items-center gap-1.5 text-foreground/80">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                <span>Instant settlement into merchant bank account</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-foreground/80">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                <span>Direct reconciliation with invoice payments</span>
-              </div>
-            </div>
           </div>
 
-          {/* Mandi Corridor & Security Badge */}
-          <div className="liquid-glass p-5 rounded-3xl border border-white/20 bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.4),0_12px_40px_rgba(0,0,0,0.5)] space-y-3">
+          {/* Mandi Corridor */}
+          <div className="liquid-glass p-5 rounded-3xl border border-white/20 bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.4),0_12px_40px_rgba(0,0,0,0.5)] space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Active Mandi Trade Corridor</span>
+              <span>Active Mandi</span>
             </h4>
 
             <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-1">
               <div className="text-sm font-bold text-foreground">
-                {selectedState} Mandi Network
+                {selectedMandiObj.name}
               </div>
               <div className="text-xs text-muted-foreground">
-                Primary APMC Hub: <span className="text-emerald-400 font-semibold">{selectedMandiObj.name}</span>
+                {selectedMandiObj.district}, {selectedState}
               </div>
-              <div className="text-[10px] text-muted-foreground/80 font-mono pt-0.5">
-                {selectedMandiObj.lat.toFixed(3)}°N, {selectedMandiObj.lon.toFixed(3)}°E • {selectedMandiObj.district}
-              </div>
-            </div>
-
-            <div className="pt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Account: {user?.email || "Authenticated"}</span>
-              <span className="text-emerald-400 font-semibold">SSL 256-Bit</span>
             </div>
           </div>
         </div>

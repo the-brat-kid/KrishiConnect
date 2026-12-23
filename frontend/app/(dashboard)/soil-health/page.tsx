@@ -278,10 +278,10 @@ export default function SoilHealthPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Soil Health Check &amp; Field Diagnostic
+            Soil Health
           </h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Book 12-parameter soil testing with doorstep sample pickup.
+          <p className="text-xs text-muted-foreground mt-1">
+            Soil testing labs &amp; diagnostics.
           </p>
         </div>
 

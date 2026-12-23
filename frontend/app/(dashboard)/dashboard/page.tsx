@@ -805,10 +805,10 @@ export default function DashboardPage() {
               </div>
               <div>
                 <p className="text-sm font-bold text-white flex items-center gap-1.5">
-                  KrishiAI Command Hub
+                  KrishiAI
                 </p>
                 <p className="text-[11px] text-gray-400">
-                  Leaf Doctor • Arbitrage • Schemes
+                  Diagnostics &amp; advice
                 </p>
               </div>
             </div>
@@ -826,9 +826,9 @@ export default function DashboardPage() {
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">Farm Expense Ledger</p>
+                <p className="text-sm font-bold text-white">Expenses</p>
                 <p className="text-[11px] text-gray-400">
-                  Seeds, Urea, Labour &amp; Diesel Costs
+                  Seeds, labour &amp; diesel
                 </p>
               </div>
             </div>
@@ -846,9 +846,9 @@ export default function DashboardPage() {
                 <BarChart3 className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">P&amp;L &amp; GST Reports</p>
+                <p className="text-sm font-bold text-white">Reports</p>
                 <p className="text-[11px] text-gray-400">
-                  Net Margin, Aging &amp; AI CFO Brief
+                  Profit &amp; GST summary
                 </p>
               </div>
             </div>
@@ -866,9 +866,9 @@ export default function DashboardPage() {
                 <Gavel className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">Live Buyer Demands &amp; Bids</p>
+                <p className="text-sm font-bold text-white">Mandi Bids</p>
                 <p className="text-[11px] text-gray-400">
-                  List Harvest Lots &amp; Bid on F&amp;O RFQs
+                  Sell lots &amp; bid on demands
                 </p>
               </div>
             </div>

@@ -479,10 +479,10 @@ export default function CropPlannerPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Sprout className="h-8 w-8 text-primary" />
-            Pan-India Season Crop &amp; Profitability Advisor
+            Crop Planner
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Compare {season} 2026-27 cultivation costs, MSP benchmarks &amp; net profit per acre for{" "}
+          <p className="text-muted-foreground text-xs mt-1">
+            {season} costs, MSP &amp; ROI for{" "}
             <span className="font-semibold text-foreground">{selectedMandiObj?.name || selectedState}</span>.
           </p>
         </div>

@@ -318,10 +318,10 @@ export default function TransportationPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Truck className="h-8 w-8 text-primary" />
-            Pan-India Agricultural Transportation &amp; Freight
+            Freight &amp; Logistics
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Calculate mandi freight charges, vehicle rates &amp; book transport.
+          <p className="text-muted-foreground text-xs mt-1">
+            Estimate freight &amp; book transport.
           </p>
         </div>
 
@@ -357,11 +357,8 @@ export default function TransportationPage() {
             <CardHeader className="pb-4">
               <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Navigation className="h-5 w-5 text-primary" />
-                Trip Route & Consignment Details
+                Route &amp; Load
               </CardTitle>
-              <CardDescription>
-                Specify pickup point, destination APMC mandi, cargo type and truck capacity
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* From / Origin */}

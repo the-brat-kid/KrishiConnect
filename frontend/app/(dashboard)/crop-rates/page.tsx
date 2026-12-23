@@ -181,10 +181,10 @@ export default function DailyCropRatesPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5 font-plus-jakarta">
             <Store className="h-8 w-8 text-primary" />
-            Pan-India Daily Crop Rates
+            Daily Crop Rates
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Live wholesale prices across APMC mandis (₹/Quintal &amp; ₹/Kg).
+          <p className="text-muted-foreground text-xs mt-1">
+            Wholesale APMC rates (₹/Qtl &amp; ₹/Kg).
           </p>
         </div>
 

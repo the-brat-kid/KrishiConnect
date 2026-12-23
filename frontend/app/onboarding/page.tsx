@@ -139,10 +139,10 @@ export default function OnboardingPage() {
               )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Complete Your KrishiConnect Profile
+              Set Up Your Profile
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-              Tell us who you are so we open your dedicated portal — never mixed with unrelated pages.
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Choose your role to open your workspace.
             </p>
           </div>
 
@@ -182,11 +182,8 @@ export default function OnboardingPage() {
         {/* STEP 1: CHOOSE ROLE */}
         {step === 1 && (
           <div className="space-y-5">
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-white">Who are you joining as?</h2>
-              <p className="text-xs text-zinc-300">
-                Each role unlocks its own separate dashboard &amp; specialized tools.
-              </p>
+            <div className="space-y-0.5">
+              <h2 className="text-lg font-bold text-white">Select Your Role</h2>
             </div>
 
             <RolePicker selectedRole={selectedRole} onSelect={setSelectedRole} />

@@ -311,10 +311,10 @@ export function Header({}: HeaderProps) {
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground">
-                        {verified ? "KYC Verification Details" : "Verify Aadhaar or PAN"}
+                        {verified ? "KYC Verified" : "Verify Aadhaar / PAN"}
                       </div>
                       <div className="text-[11px] text-muted-foreground truncate">
-                        {verified ? `${user?.kyc_method || "KYC"} • ${user?.kyc_masked_id || "Verified"}` : "Required to unlock verified actions"}
+                        {verified ? `${user?.kyc_method || "KYC"} • ${user?.kyc_masked_id || "Verified"}` : "Required to unlock portal actions"}
                       </div>
                     </div>
                   </div>
@@ -329,8 +329,8 @@ export function Header({}: HeaderProps) {
                       <Settings className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground">Switch Role / Business Tax</div>
-                      <div className="text-[11px] text-muted-foreground truncate">Switch portal, UPI QR &amp; GST profile</div>
+                      <div className="text-xs font-semibold text-foreground">Settings &amp; Role</div>
+                      <div className="text-[11px] text-muted-foreground truncate">Portal, UPI QR &amp; profile</div>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -344,8 +344,8 @@ export function Header({}: HeaderProps) {
                       <Phone className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground">Helpdesk &amp; Support</div>
-                      <div className="text-[11px] text-muted-foreground truncate">24/7 helpline &amp; support</div>
+                      <div className="text-xs font-semibold text-foreground">Support</div>
+                      <div className="text-[11px] text-muted-foreground truncate">Helpline &amp; chat</div>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -356,7 +356,7 @@ export function Header({}: HeaderProps) {
             <div className="p-3 bg-white/[0.02] border-t border-white/10 flex items-center justify-between gap-2 mt-1">
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                <span>KrishiConnect Multi-Portal</span>
+                <span>KrishiConnect</span>
               </div>
 
               <DropdownMenuItem

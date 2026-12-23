@@ -335,7 +335,7 @@ async def stripe_webhook(
 
 
 # ==========================================
-# FREEPAY ZERO-FEE P2P UPI GATEWAY ENDPOINTS
+# ZERO-FEE P2P UPI GATEWAY ENDPOINTS
 # ==========================================
 
 @router.post("/upi/create-qr", response_model=UpiCreateQrResponse)
@@ -443,7 +443,7 @@ async def upi_payment_webhook(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    FreePay Webhook Endpoint:
+    UPI Webhook Endpoint:
     Receives notification payloads from Android Listener (MacroDroid, GpayReader, Tasker, NotifyHook).
     Extracts transaction reference (tn), amount, and 12-digit UTR.
     Matches either by explicit tn reference OR by matching pending payment amount within recent window.
@@ -503,8 +503,8 @@ async def upi_payment_webhook(
             except Exception:
                 pass
 
-    print(f"🔥 [FREEPAY WEBHOOK RECEIVED] Text: '{full_search_text}' | Resolved TN: {resolved_tn} | Amount: {extracted_amount} | UTR: {extracted_utr}", flush=True)
-    logger.info("FreePay webhook received: resolved_tn=%s, extracted_amount=%s, extracted_utr=%s", resolved_tn, extracted_amount, extracted_utr)
+    print(f"🔥 [UPI WEBHOOK RECEIVED] Text: '{full_search_text}' | Resolved TN: {resolved_tn} | Amount: {extracted_amount} | UTR: {extracted_utr}", flush=True)
+    logger.info("UPI webhook received: resolved_tn=%s, extracted_amount=%s, extracted_utr=%s", resolved_tn, extracted_amount, extracted_utr)
 
     matched_payment: Optional[Payment] = None
 
@@ -614,7 +614,7 @@ async def upi_payment_webhook(
         invoice.payment_method = "upi"
 
     await db.commit()
-    logger.info("FreePay UPI successfully settled invoice %s (tn=%s, amount=%s, utr=%s)", matched_payment.invoice_id, matched_payment.upi_tn, matched_payment.amount, extracted_utr)
+    logger.info("UPI successfully settled invoice %s (tn=%s, amount=%s, utr=%s)", matched_payment.invoice_id, matched_payment.upi_tn, matched_payment.amount, extracted_utr)
 
     return {
         "status": "success",

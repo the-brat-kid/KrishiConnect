@@ -157,10 +157,10 @@ export default function RenterPortal() {
             <Tractor className="h-3.5 w-3.5 mr-1" /> Farm Equipment Renter Portal
           </Badge>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Machinery Fleet &amp; Farmer Rental Orders
+            Equipment Fleet &amp; Bookings
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-            Register tractors, harvesters, rotavators &amp; drones and manage incoming farmer booking requests.
+          <p className="text-xs text-zinc-400 mt-1">
+            Manage machinery &amp; rental requests.
           </p>
         </div>
       </div>
@@ -205,8 +205,7 @@ export default function RenterPortal() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-1 border-white/15 bg-black/55 backdrop-blur-xl">
               <CardHeader>
-                <CardTitle className="text-lg text-white">Register New Machinery</CardTitle>
-                <CardDescription>Equipment listed here immediately appears for farmers across your district.</CardDescription>
+                <CardTitle className="text-lg text-white">Register Equipment</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleRegisterEquipment} className="space-y-3.5">

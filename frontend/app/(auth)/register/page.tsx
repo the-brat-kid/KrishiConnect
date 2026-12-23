@@ -122,15 +122,10 @@ export default function RegisterPage() {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2 mb-1">
-          <Badge variant="outline" className="text-emerald-400 bg-emerald-500/10 border-emerald-500/30 text-xs font-semibold">
-            <ShieldCheck className="h-3 w-3 mr-1 text-emerald-400" /> Dedicated Multi-Role Portal
-          </Badge>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Join KrishiConnect</h1>
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          Choose your role to get a dedicated portal. Verify Aadhaar or PAN after signup to activate your verified badge.
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Create Account</h1>
+        <p className="text-xs text-muted-foreground">
+          Select your role to open your portal.
         </p>
       </div>
 
@@ -314,7 +309,7 @@ export default function RegisterPage() {
             className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
           >
             {showOptional ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            <span>Additional Details: Address, GSTIN, UPI ID (Optional)</span>
+            <span>More Details (Optional)</span>
           </button>
 
           {showOptional && (

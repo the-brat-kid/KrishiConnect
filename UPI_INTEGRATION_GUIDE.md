@@ -1,4 +1,4 @@
-# 📱 KrishiConnect UPI Auto-Verification Guide (FreePay Engine)
+# 📱 KrishiConnect UPI Auto-Verification Guide
 
 Yeh guide safe rakhi gayi hai taaki aap jab chahein UPI auto-verification setup dekh aur test kar sakein.
 

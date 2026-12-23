@@ -199,8 +199,8 @@ export default function SoilLabsPortal() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
           Soil Lab Shop Registration &amp; Farmer Test Appointments
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-          Register your soil testing shop so farmers can discover your lab, book doorstep sampling, and receive NPK/pH reports.
+        <p className="text-xs text-zinc-400 mt-1">
+          Manage shops, sampling &amp; NPK reports.
         </p>
       </div>
 
@@ -220,8 +220,7 @@ export default function SoilLabsPortal() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-1 border-white/15 bg-black/55 backdrop-blur-xl">
               <CardHeader>
-                <CardTitle className="text-lg text-white">Register Soil Testing Shop / Lab</CardTitle>
-                <CardDescription>Farmers in your district will immediately see your lab on Soil Health Check.</CardDescription>
+                <CardTitle className="text-lg text-white">Register Soil Shop</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleRegisterLab} className="space-y-3.5">
