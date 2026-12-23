@@ -2,7 +2,9 @@ import os
 import re
 import json
 import time
+import asyncio
 import urllib.request
+import urllib.parse
 from typing import Dict, Any, List
 from fastapi import APIRouter, Query
 
@@ -100,7 +102,7 @@ def fetch_and_parse_rates() -> List[Dict[str, Any]]:
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
             }
         )
-        with urllib.request.urlopen(req, timeout=2.5) as response:
+        with urllib.request.urlopen(req, timeout=5.0) as response:
             html = response.read().decode("utf-8")
 
         list_match = re.search(r'<ul class=\"hub-price-list\">(.*?)</ul>', html, re.DOTALL)
@@ -191,7 +193,7 @@ def fetch_and_parse_history(days: int = 7) -> Dict[str, Any]:
         url = f"https://acrop.app/prices/{cfg['slug']}/odisha"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
         try:
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
                 html = resp.read().decode("utf-8")
                 points = re.findall(r'<circle[^>]*class=\"national-series-point\"[^>]*><title>([^<]+)</title>', html)
                 dates = []
@@ -281,7 +283,7 @@ def fetch_data_gov_mandi_rates(state: str = "Odisha", limit: int = 20) -> List[D
                 "Accept": "application/json"
             }
         )
-        with urllib.request.urlopen(req, timeout=2.5) as resp:
+        with urllib.request.urlopen(req, timeout=6.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             records = data.get("records") or data.get("data") or []
             if not records:
@@ -327,9 +329,11 @@ async def get_crop_rates(refresh: bool = Query(False, description="Bypass cache 
         return _cache["data"]
 
     try:
-        # Try fetching live from data.gov.in AGMARKNET
-        gov_items = fetch_data_gov_mandi_rates(state="Odisha", limit=20)
-        items = fetch_and_parse_rates()
+        # Fetch live from data.gov.in AGMARKNET and acrop.app concurrently without blocking the event loop
+        gov_items, items = await asyncio.gather(
+            asyncio.to_thread(fetch_data_gov_mandi_rates, "Odisha", 20),
+            asyncio.to_thread(fetch_and_parse_rates),
+        )
         if gov_items:
             existing_names = {i["name"].lower() for i in gov_items}
             items = gov_items + [i for i in items if i["name"].lower() not in existing_names]
@@ -371,7 +375,7 @@ async def get_crop_rates_history(
         return _history_cache["data"]
 
     try:
-        data = fetch_and_parse_history(days=days)
+        data = await asyncio.to_thread(fetch_and_parse_history, days)
         _history_cache["data"] = data
         _history_cache["last_fetched"] = now
         return data

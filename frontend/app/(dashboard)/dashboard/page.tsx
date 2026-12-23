@@ -44,6 +44,9 @@ import {
   ThermometerSnowflake,
   ShieldCheck,
   ChevronRight,
+  Brain,
+  Wallet,
+  BarChart3,
 } from "lucide-react";
 import { TooltipNavbar } from "@/components/ui/tooltip-navbar";
 import { ViewOnMap } from "@/components/ui/view-on-map";
@@ -769,6 +772,71 @@ export default function DashboardPage() {
             tooltipDelay={100}
           />
         </div>
+      </div>
+
+      {/* 1b. KrishiAI & Farm Accounting Quick Launch */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Link
+          href="/ai"
+          className="group relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 via-black/40 to-black/60 backdrop-blur-2xl p-4 hover:border-emerald-400/60 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_10px_28px_rgba(0,0,0,0.35)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
+                <Brain className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white flex items-center gap-1.5">
+                  KrishiAI Command Hub
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  Leaf Doctor • Arbitrage • Schemes
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </Link>
+
+        <Link
+          href="/expenses"
+          className="group relative overflow-hidden rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-950/40 via-black/40 to-black/60 backdrop-blur-2xl p-4 hover:border-sky-400/60 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_10px_28px_rgba(0,0,0,0.35)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0 group-hover:scale-105 transition-transform">
+                <Wallet className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">Farm Expense Ledger</p>
+                <p className="text-[11px] text-gray-400">
+                  Seeds, Urea, Labour &amp; Diesel Costs
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-sky-400 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </Link>
+
+        <Link
+          href="/reports"
+          className="group relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/40 via-black/40 to-black/60 backdrop-blur-2xl p-4 hover:border-amber-400/60 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_10px_28px_rgba(0,0,0,0.35)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition-transform">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">P&amp;L &amp; GST Reports</p>
+                <p className="text-[11px] text-gray-400">
+                  Net Margin, Aging &amp; AI CFO Brief
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </Link>
       </div>
 
       {/* 2. SECTION: Mandi Rates */}

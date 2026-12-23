@@ -10,8 +10,12 @@ build/
 
 # Environment
 .env
+.env.*
+!.env.example
+!.env.production.example
 .env.local
 .env.*.local
+.claude/
 
 # IDE
 .idea/

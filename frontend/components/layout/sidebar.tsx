@@ -24,6 +24,9 @@ import {
   FlaskConical,
   Sparkles,
   Tractor,
+  Wallet,
+  BarChart3,
+  Brain,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -35,6 +38,7 @@ const getMenuGroups = (t: (key: string) => string) => [
   {
     title: t("nav.mandiIntelligence"),
     routes: [
+      { href: "/ai", label: t("nav.aiHub") || "KrishiAI Hub", icon: Brain, badge: "AI" },
       { href: "/crop-rates", label: t("nav.dailyCropRates"), icon: TrendingUp, badge: t("common.live") },
       { href: "/rate-trends", label: t("nav.rateTrends"), icon: LineChart },
       { href: "/transportation", label: t("nav.transportation"), icon: Truck },
@@ -45,6 +49,8 @@ const getMenuGroups = (t: (key: string) => string) => [
     title: t("nav.farmOperations"),
     routes: [
       { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
+      { href: "/expenses", label: t("nav.expenses") || "Farm Expenses", icon: Wallet, badge: t("common.new") },
+      { href: "/reports", label: t("nav.reports") || "P&L & GST Reports", icon: BarChart3, badge: t("common.new") },
       { href: "/soil-health", label: t("nav.soilHealth"), icon: FlaskConical, badge: t("common.new") },
       { href: "/equipment", label: t("nav.equipment") || "Farm Equipment", icon: Tractor, badge: t("common.new") },
       { href: "/fertilizer", label: t("nav.fertilizer"), icon: Sparkles, badge: t("common.new") },

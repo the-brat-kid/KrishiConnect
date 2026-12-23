@@ -7,13 +7,15 @@ export async function POST(req: NextRequest) {
     const rawBody = await req.text();
     const contentType = req.headers.get("content-type") || "application/json";
 
-    const backendUrl =
-      process.env.BACKEND_URL ||
+    const rawBackendUrl =
       process.env.BACKEND_INTERNAL_URL ||
+      process.env.BACKEND_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
-      "";
+      "http://127.0.0.1:8000";
+    const backendUrl = rawBackendUrl.replace(/\/+$/, "");
+    const reqOrigin = req.nextUrl?.origin || "";
 
-    if (backendUrl && !backendUrl.includes("localhost")) {
+    if (backendUrl && backendUrl !== reqOrigin) {
       try {
         const response = await fetch(`${backendUrl}/api/v1/payments/upi/webhook`, {
           method: "POST",

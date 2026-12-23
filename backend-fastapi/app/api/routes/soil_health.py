@@ -17,7 +17,7 @@ from app.schemas.soil_health import (
     SoilAppointmentResponse,
     SoilAppointmentStatusUpdate,
 )
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_optional_current_user
 
 router = APIRouter()
 
@@ -184,7 +184,7 @@ async def list_soil_labs(
 @router.get("/appointments", response_model=List[SoilAppointmentResponse])
 async def list_appointments(
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     query = select(SoilHealthAppointment).options(selectinload(SoilHealthAppointment.lab))
     if current_user:
@@ -201,7 +201,7 @@ async def list_appointments(
 async def create_appointment(
     data: SoilAppointmentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     # Verify lab exists
     lab_res = await db.execute(select(SoilHealthLab).where(SoilHealthLab.id == data.lab_id))
@@ -263,7 +263,7 @@ async def update_appointment_status(
 async def cancel_appointment(
     appointment_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     q = select(SoilHealthAppointment).where(SoilHealthAppointment.id == appointment_id)
     if current_user:

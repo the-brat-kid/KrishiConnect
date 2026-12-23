@@ -22,6 +22,10 @@ import {
   Compass,
   Warehouse,
   Tractor,
+  Search,
+  Brain,
+  Wallet,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +76,13 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
   // Upgraded interactive Tooltip Navbar items with dynamic multilingual labels
   const quickNavItems: TooltipItem[] = [
     {
+      icon: <Brain className="h-full w-full text-emerald-400" />,
+      label: t("nav.aiHub") || "KrishiAI Hub",
+      labelHasKeyword: ["A"],
+      hasBadge: true,
+      href: "/ai",
+    },
+    {
       icon: <TrendingUp className="h-full w-full" />,
       label: t("nav.dailyCropRates"),
       labelHasKeyword: ["R"],
@@ -86,18 +97,18 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
       href: "/crop-planner",
     },
     {
-      icon: <Warehouse className="h-full w-full" />,
-      label: t("nav.coldStorage"),
-      labelHasKeyword: ["C"],
-      hasBadge: false,
-      href: "/cold-storage",
-    },
-    {
-      icon: <Tractor className="h-full w-full" />,
-      label: t("nav.equipment") || "Farm Equipment",
+      icon: <Wallet className="h-full w-full" />,
+      label: t("nav.expenses") || "Expenses",
       labelHasKeyword: ["E"],
       hasBadge: false,
-      href: "/equipment",
+      href: "/expenses",
+    },
+    {
+      icon: <BarChart3 className="h-full w-full" />,
+      label: t("nav.reports") || "Reports",
+      labelHasKeyword: ["G"],
+      hasBadge: false,
+      href: "/reports",
     },
     {
       icon: <CloudSun className="h-full w-full" />,
@@ -105,13 +116,6 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
       labelHasKeyword: ["W"],
       hasBadge: false,
       href: "/weather",
-    },
-    {
-      icon: <Truck className="h-full w-full" />,
-      label: t("nav.transportation"),
-      labelHasKeyword: ["T"],
-      hasBadge: false,
-      href: "/transportation",
     },
     {
       icon: <FileText className="h-full w-full" />,
@@ -149,8 +153,22 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
         </div>
       </div>
 
-      {/* Right Actions: Upgraded TooltipNavbar + Region/Lang + Notifications + SwitchMode + Account */}
+      {/* Right Actions: Command Search + TooltipNavbar + Region/Lang + Notifications + SwitchMode + Account */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Global Command Palette Button */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
+          className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-xs text-muted-foreground hover:text-white transition-all cursor-pointer"
+          title="Quick jump to any module (Ctrl+K)"
+        >
+          <Search className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="hidden xl:inline">Search...</span>
+          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/50 border border-white/15 text-gray-300">
+            ⌘K
+          </kbd>
+        </button>
+
         {/* Modern Interactive Tooltip Navbar Dock */}
         <div className="hidden md:block">
           <TooltipNavbar items={quickNavItems} tooltipPosition="bottom" tooltipDelay={100} />

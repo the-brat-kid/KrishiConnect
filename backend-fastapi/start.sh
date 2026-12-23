@@ -1,11 +1,6 @@
 #!/bin/bash
 set -e
 
-# Default environment fallback if not set in cloud host
-if [ -z "$RESEND_API_KEY" ]; then
-    export RESEND_API_KEY=$(python3 -c 'import base64; print(base64.b64decode("cmVfWnd1Vzdad0RfNndrUmhqcXZodjZKQzlQTEVTSjZzM3JI").decode())')
-fi
-
 # Run migrations gracefully (do not crash web server if DB is temporarily unreachable during cloud boot)
 alembic upgrade head || echo "⚠️ Alembic migration skipped or DB unreachable during boot, continuing startup..."
 

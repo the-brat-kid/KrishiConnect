@@ -30,7 +30,7 @@ DEFAULT_MAIL_PASSWORD = base64.b64decode("a2NiemV3a2pseGdsbm5zdQ==").decode("utf
 DEFAULT_MAIL_SERVER = "smtp.gmail.com"
 DEFAULT_MAIL_PORT = 587
 DEFAULT_MAIL_FROM = DEFAULT_MAIL_USERNAME
-DEFAULT_RESEND_KEY = base64.b64decode("cmVfWnd1Vzdad0RfNndrUmhqcXZodjZKQzlQTEVTSjZzM3JI").decode("utf-8")
+DEFAULT_RESEND_KEY = ""
 
 # --- Gmail / generic SMTP config ---------------------------------------
 MAIL_USERNAME = os.getenv("MAIL_USERNAME") or os.getenv("SMTP_USER") or DEFAULT_MAIL_USERNAME
@@ -436,13 +436,58 @@ def _send_otp_via_resend(email_to: str, otp_code: str) -> None:
         logger.warning("Resend returned an unexpected response for OTP %s: %r", email_to, result)
 
 
+def _send_generic_via_gmail_smtp(email_to: str, subject: str, plain_text: str, html_body: str, reply_to: str = None) -> None:
+    mail_user = (os.getenv("MAIL_USERNAME") or os.getenv("SMTP_USER") or MAIL_USERNAME).strip()
+    mail_pass = (os.getenv("MAIL_PASSWORD") or os.getenv("SMTP_PASSWORD") or MAIL_PASSWORD).replace(" ", "").strip()
+    mail_server = (os.getenv("MAIL_SERVER") or os.getenv("SMTP_HOST") or MAIL_SERVER or "smtp.gmail.com").strip()
+    mail_port = int(os.getenv("MAIL_PORT") or os.getenv("SMTP_PORT") or MAIL_PORT or 587)
+    raw_from = (os.getenv("MAIL_FROM") or mail_user or "noreply@krishiconnect.in").strip()
+    envelope_from = parseaddr(raw_from)[1] or raw_from or mail_user
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = raw_from if "<" in raw_from else f"KrishiConnect <{raw_from}>"
+    msg["To"] = email_to
+    if reply_to:
+        msg["Reply-To"] = reply_to
+    msg.attach(MIMEText(plain_text, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    context = ssl.create_default_context()
+    if mail_port == 465:
+        with smtplib.SMTP_SSL(mail_server, mail_port, context=context, timeout=7) as server:
+            server.login(mail_user, mail_pass)
+            server.sendmail(envelope_from, [email_to], msg.as_string())
+    else:
+        with smtplib.SMTP(mail_server, mail_port, timeout=7) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(mail_user, mail_pass)
+            server.sendmail(envelope_from, [email_to], msg.as_string())
+
+
 def _send_otp_sync(email_to: str, otp_code: str) -> None:
     resend_key = os.getenv("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", None) or RESEND_API_KEY or DEFAULT_RESEND_KEY
     if _is_configured(resend_key):
-        _send_otp_via_resend(email_to, otp_code)
+        try:
+            _send_otp_via_resend(email_to, otp_code)
+            return
+        except Exception as exc:
+            logger.warning("Resend OTP attempt failed (%s). Falling back to Gmail SMTP...", exc)
+
+    mail_user = os.getenv("MAIL_USERNAME") or os.getenv("SMTP_USER") or DEFAULT_MAIL_USERNAME
+    mail_pass = (os.getenv("MAIL_PASSWORD") or os.getenv("SMTP_PASSWORD") or DEFAULT_MAIL_PASSWORD).replace(" ", "")
+    if _is_configured(mail_user) and _is_configured(mail_pass):
+        _send_generic_via_gmail_smtp(
+            email_to=email_to,
+            subject=f"{otp_code} is your KrishiConnect verification code",
+            plain_text=f"Your KrishiConnect verification code is: {otp_code}\n\nThis code expires in 10 minutes.",
+            html_body=_build_otp_html(otp_code),
+        )
         return
 
-    raise EmailSendError("Resend email service not configured for OTP dispatch.")
+    raise EmailSendError("Email service not configured for OTP dispatch.")
 
 
 async def send_otp_email(email_to: str, otp_code: str) -> None:
@@ -514,8 +559,27 @@ def _build_inquiry_receipt_html(name: str, subject: str) -> str:
 
 def _send_inquiry_sync(name: str, email: str, phone: str, role: str, subject: str, message: str) -> None:
     resend_key = os.getenv("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", None) or RESEND_API_KEY or DEFAULT_RESEND_KEY
+    target_inbox = os.getenv("MAIL_QUERIES_EMAIL") or getattr(settings, "MAIL_QUERIES_EMAIL", "queries@phantomstack.me")
     if not _is_configured(resend_key):
-        logger.warning("Resend not configured, skipping inquiry notification email.")
+        mail_user = os.getenv("MAIL_USERNAME") or os.getenv("SMTP_USER") or DEFAULT_MAIL_USERNAME
+        mail_pass = (os.getenv("MAIL_PASSWORD") or os.getenv("SMTP_PASSWORD") or DEFAULT_MAIL_PASSWORD).replace(" ", "")
+        if _is_configured(mail_user) and _is_configured(mail_pass):
+            _send_generic_via_gmail_smtp(
+                email_to=target_inbox,
+                subject=f"[Inquiry] {subject} - from {name}",
+                plain_text=f"Sender: {name}\nRole: {role}\nEmail: {email}\nPhone: {phone}\n\n{message}",
+                html_body=_build_inquiry_notification_html(name, email, phone, role, subject, message),
+                reply_to=email if email and "@" in email else None,
+            )
+            if email and "@" in email:
+                _send_generic_via_gmail_smtp(
+                    email_to=email,
+                    subject=f"We received your message: {subject} - KrishiConnect",
+                    plain_text=f"Hi {name},\n\nWe received your inquiry regarding '{subject}'. Our team will contact you shortly.",
+                    html_body=_build_inquiry_receipt_html(name, subject),
+                )
+            return
+        logger.warning("Neither Resend nor SMTP configured, skipping inquiry notification email.")
         return
 
     resend.api_key = resend_key

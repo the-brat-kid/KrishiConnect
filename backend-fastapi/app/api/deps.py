@@ -10,6 +10,7 @@ from app.models.user import User
 from app.models.business_profile import BusinessProfile
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
 
 async def get_current_user(
     request: Request,
@@ -47,6 +48,19 @@ async def get_current_user(
     request.state.current_user = user
     request.state.current_profile = profile
     return user
+
+
+async def get_optional_current_user(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    token: str | None = Depends(oauth2_scheme_optional)
+) -> User | None:
+    if not token:
+        return None
+    try:
+        return await get_current_user(request=request, db=db, token=token)
+    except HTTPException:
+        return None
 
 async def get_current_business_profile(
     request: Request,

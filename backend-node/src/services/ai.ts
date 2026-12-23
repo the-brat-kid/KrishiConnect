@@ -8,15 +8,24 @@ const anthropic = config.claudeApiKey ? new Anthropic({ apiKey: config.claudeApi
 export class AIService {
   private static async callGemini(prompt: string): Promise<string> {
     if (!genAI) throw new Error('Gemini API key not configured');
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const result = await model.generateContent(prompt);
-    return result.response.text();
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
+    let lastErr: unknown;
+    for (const modelName of models) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        return result.response.text();
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
   }
 
   private static async callClaude(prompt: string): Promise<string> {
     if (!anthropic) throw new Error('Claude API key not configured');
     const msg = await anthropic.messages.create({
-      model: "claude-3-haiku-20240307",
+      model: "claude-haiku-5-5",
       max_tokens: 1024,
       messages: [{ role: "user", content: prompt }]
     });

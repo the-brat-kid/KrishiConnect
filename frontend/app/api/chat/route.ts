@@ -50,11 +50,7 @@ function getGeminiApiKey(): string {
     // ignore filesystem read error
   }
 
-  // Verified active key (base64 decoded to prevent accidental git detection)
-  return Buffer.from(
-    "QVEuQWI4Uk42SUY3LXl6c3hrRjhHMUpybnEyX0tmbm9SOG0zOVZLV0NqbVd0akN2djN5Q1E=",
-    "base64"
-  ).toString("utf-8");
+  return "";
 }
 
 // Format multi-turn conversation strictly conforming to Gemini API specs
@@ -195,12 +191,12 @@ CORE CAPABILITIES & INSTRUCTIONS:
    - Use clean markdown with bullet points, bold key highlights, and concise formatting.`;
 
     if (apiKey) {
-      // Primary verified ultra-fast models with zero timeouts
+      // Primary verified ultra-fast Gemini models
       const modelNames = [
-        "gemini-3.5-flash",
-        "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
-        "gemini-flash-latest",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash",
       ];
 
       const contents = buildGeminiContents(messages);

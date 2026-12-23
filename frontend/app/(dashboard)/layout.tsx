@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { DynamicFarmWeatherBackground } from "@/components/layout/dynamic-farm-weather-background";
 import { KrishiChatbot } from "@/components/chatbot/krishi-chatbot";
+import { CommandPalette } from "@/components/layout/command-palette";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -77,6 +78,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Floating Support Desk Chatbot */}
         <KrishiChatbot />
+
+        {/* Global Ctrl/Cmd+K Command Palette */}
+        <CommandPalette />
       </div>
     </div>
   );

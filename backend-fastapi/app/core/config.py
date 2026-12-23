@@ -50,8 +50,8 @@ class Settings(BaseSettings):
     # Google OAuth
     GOOGLE_CLIENT_ID: str = "586620821912-vpp58t1c17uqqdl2mrf49d8ha98dtbpq.apps.googleusercontent.com"
 
-    # Resend Email Service & Custom Domain Senders
-    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY") or base64.b64decode("cmVfWnd1Vzdad0RfNndrUmhqcXZodjZKQzlQTEVTSjZzM3JI").decode("utf-8")
+    # Resend Email Service & Custom Domain Senders (optional; falls back to Gmail SMTP when unset)
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "")
     MAIL_FROM_INVOICE: str = "KrishiConnect Invoices <noreply@phantomstack.me>"
     MAIL_FROM_OTP: str = "KrishiConnect Security <otp@phantomstack.me>"
     MAIL_QUERIES_EMAIL: str = "queries@phantomstack.me"

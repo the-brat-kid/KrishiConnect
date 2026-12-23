@@ -31,11 +31,7 @@ function getGeminiApiKey(): string {
     // Ignore read errors
   }
 
-  // Active verified key (base64 fallback)
-  return Buffer.from(
-    "QVEuQWI4Uk42SUY3LXl6c3hrRjhHMUpybnEyX0tmbm9SOG0zOVZLV0NqbVd0akN2djN5Q1E=",
-    "base64"
-  ).toString("utf-8");
+  return "";
 }
 
 export async function POST(req: NextRequest) {
@@ -45,11 +41,26 @@ export async function POST(req: NextRequest) {
     const apiKey = getGeminiApiKey();
 
     if (!apiKey) {
-      return NextResponse.json({ success: false, error: "Gemini API key missing" }, { status: 400 });
+      return NextResponse.json({
+        success: true,
+        generated: false,
+        model: "Nano Banana Preset",
+        params: {
+          title: "Golden Farm Horizon",
+          subtitle: "Nano Banana Generative Agriculture",
+          theme: "golden",
+          recommendedLighting: "golden_hour",
+          fireflyColor: "amber",
+          mistDensity: "light",
+          rainEnabled: false,
+        },
+        prompt: userPrompt,
+      });
     }
 
     // 1. Try Nano Banana / Gemini Image Model Generation
     const imageModels = [
+      "gemini-3.1-flash-image-preview",
       "gemini-3.1-flash-image",
       "gemini-2.5-flash-image",
       "nano-banana-pro-preview",
@@ -96,18 +107,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Multimodal Fallback using ultra-fast Gemini 3.5 Flash:
+    // 2. Multimodal Fallback using Gemini 3.5 Flash Lite / 3.1 Flash Lite:
     // Generate intelligent cinematic scene parameters & direction
-    const textEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
-    const textRes = await fetch(textEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `You are Nano Banana, Google's generative visual AI for KrishiConnect. The user wants an animated background with prompt: "${userPrompt}".
+    for (const textModel of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]) {
+      const textEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${textModel}:generateContent?key=${apiKey}`;
+      const textRes = await fetch(textEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `You are Nano Banana, Google's generative visual AI for KrishiConnect. The user wants an animated background with prompt: "${userPrompt}".
 Analyze the prompt and respond ONLY with a clean JSON object (no markdown code blocks, just raw JSON):
 {
   "title": "Short poetic title (3-4 words)",
@@ -118,36 +130,37 @@ Analyze the prompt and respond ONLY with a clean JSON object (no markdown code b
   "mistDensity": "light" | "medium" | "heavy",
   "rainEnabled": true | false
 }`,
-              },
-            ],
-          },
-        ],
-      }),
-    });
-
-    if (textRes.ok) {
-      const data = await textRes.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const cleanJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
-      let parsed = {};
-      try {
-        parsed = JSON.parse(cleanJson);
-      } catch (e) {
-        parsed = {
-          title: "Agro-Vision Dynamic Atmosphere",
-          subtitle: "Calibrated Farm Atmosphere",
-          theme: "golden",
-          rainEnabled: false,
-        };
-      }
-
-      return NextResponse.json({
-        success: true,
-        generated: false,
-        model: "Gemini 3.5 Flash (Nano Banana Engine)",
-        params: parsed,
-        prompt: userPrompt,
+                },
+              ],
+            },
+          ],
+        }),
       });
+
+      if (textRes.ok) {
+        const data = await textRes.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const cleanJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+        let parsed = {};
+        try {
+          parsed = JSON.parse(cleanJson);
+        } catch (e) {
+          parsed = {
+            title: "Agro-Vision Dynamic Atmosphere",
+            subtitle: "Calibrated Farm Atmosphere",
+            theme: "golden",
+            rainEnabled: false,
+          };
+        }
+
+        return NextResponse.json({
+          success: true,
+          generated: false,
+          model: `${textModel} (Nano Banana Engine)`,
+          params: parsed,
+          prompt: userPrompt,
+        });
+      }
     }
 
     return NextResponse.json({
