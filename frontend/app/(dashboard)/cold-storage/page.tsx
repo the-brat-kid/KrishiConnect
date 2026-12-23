@@ -15,15 +15,17 @@ import {
   Globe2,
   Building2,
 } from "lucide-react";
-import { ColdStorageFacility } from "@/types/cold-storage";
+import { ColdStorageFacility, ColdStorageBooking } from "@/types/cold-storage";
 import { ColdStorageCard } from "@/components/cold-storage/cold-storage-card";
 import { ColdStorageDetailModal } from "@/components/cold-storage/cold-storage-detail-modal";
 import { BookingModal } from "@/components/cold-storage/booking-modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLanguage } from "@/lib/language-context";
 import { useToast } from "@/components/ui/use-toast";
+import api from "@/lib/api";
 
 const PAN_INDIA_FACILITIES: ColdStorageFacility[] = [
   {
@@ -281,8 +283,38 @@ function ColdStorageContent() {
 
   const activeRegionState = userLocation?.state || currentRegionDef?.name;
 
-  const [facilities] = useState<ColdStorageFacility[]>(PAN_INDIA_FACILITIES);
+  const [facilities, setFacilities] = useState<ColdStorageFacility[]>(PAN_INDIA_FACILITIES);
+  const [myBookings, setMyBookings] = useState<ColdStorageBooking[]>([]);
   const [search, setSearch] = useState(initialQuery);
+
+  const loadStorageData = async () => {
+    try {
+      const [facRes, bookRes] = await Promise.allSettled([
+        api.get("/cold-storage/facilities"),
+        api.get("/cold-storage/my-bookings"),
+      ]);
+      if (facRes.status === "fulfilled" && Array.isArray(facRes.value.data) && facRes.value.data.length > 0) {
+        setFacilities(facRes.value.data);
+      }
+      if (bookRes.status === "fulfilled" && Array.isArray(bookRes.value.data)) {
+        setMyBookings(bookRes.value.data);
+      }
+    } catch {
+      // keep fallback catalog
+    }
+  };
+
+  useEffect(() => {
+    loadStorageData();
+  }, []);
+
+  const availableStates = useMemo(() => {
+    const set = new Set<string>(STATES);
+    facilities.forEach((f) => {
+      if (f.state) set.add(f.state);
+    });
+    return Array.from(set);
+  }, [facilities]);
   const [selectedState, setSelectedState] = useState(
     initialQuery
       ? "All India"
@@ -426,7 +458,7 @@ function ColdStorageContent() {
               onChange={(e) => setSelectedState(e.target.value)}
               className="h-9 px-3 rounded-md border border-input bg-card text-xs font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring w-full sm:w-auto"
             >
-              {STATES.map((st) => (
+              {availableStates.map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
@@ -437,7 +469,7 @@ function ColdStorageContent() {
 
         {/* State Quick Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {STATES.map((st) => (
+          {availableStates.map((st) => (
             <button
               key={st}
               type="button"
@@ -454,28 +486,71 @@ function ColdStorageContent() {
         </div>
       </div>
 
-      {/* Facility Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredFacilities.map((fac) => (
-          <ColdStorageCard
-            key={fac.id}
-            facility={fac}
-            onViewDetails={(f) => setDetailFacility(f)}
-            onBook={(f) => {
-              setBookingFacility(f);
-              setIsModalOpen(true);
-            }}
-          />
-        ))}
-      </div>
+      <Tabs defaultValue="facilities" className="space-y-5">
+        <TabsList>
+          <TabsTrigger value="facilities">
+            Verified Cold Storages ({filteredFacilities.length})
+          </TabsTrigger>
+          <TabsTrigger value="bookings">
+            My Chamber Bookings ({myBookings.length})
+          </TabsTrigger>
+        </TabsList>
 
-      {filteredFacilities.length === 0 && (
-        <div className="p-10 text-center rounded-xl border border-dashed text-muted-foreground">
-          <Warehouse className="h-10 w-10 mx-auto text-muted-foreground/60 mb-2" />
-          <p className="font-semibold text-sm">No cold storage facilities found</p>
-          <p className="text-xs mt-1">Try clearing your filters or searching for another crop/district.</p>
-        </div>
-      )}
+        <TabsContent value="facilities" className="space-y-4">
+          {/* Facility Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredFacilities.map((fac) => (
+              <ColdStorageCard
+                key={fac.id}
+                facility={fac}
+                onViewDetails={(f) => setDetailFacility(f)}
+                onBook={(f) => {
+                  setBookingFacility(f);
+                  setIsModalOpen(true);
+                }}
+              />
+            ))}
+          </div>
+
+          {filteredFacilities.length === 0 && (
+            <div className="p-10 text-center rounded-xl border border-dashed text-muted-foreground">
+              <Warehouse className="h-10 w-10 mx-auto text-muted-foreground/60 mb-2" />
+              <p className="font-semibold text-sm">No cold storage facilities found</p>
+              <p className="text-xs mt-1">Try clearing your filters or searching for another crop/district.</p>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="bookings" className="space-y-3">
+          {myBookings.length === 0 ? (
+            <div className="p-10 text-center rounded-xl border border-dashed text-muted-foreground text-xs">
+              You have no chamber reservations yet. Select any facility to reserve cold storage capacity.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myBookings.map((b) => (
+                <div key={b.id} className="p-4 rounded-xl border border-border bg-card space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-foreground">{b.crop_name} • {b.quantity_quintals} Qtl</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(b.start_date).toLocaleDateString("en-IN")} &rarr; {new Date(b.end_date).toLocaleDateString("en-IN")} ({b.total_days} days)
+                      </p>
+                    </div>
+                    <Badge variant={b.status === "confirmed" ? "default" : "outline"} className="capitalize">
+                      {b.status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-border/50">
+                    <span className="text-muted-foreground">Contact: {b.farmer_name} ({b.farmer_phone})</span>
+                    <span className="font-mono font-bold text-primary">₹{Number(b.estimated_total_cost).toLocaleString("en-IN")}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Detailed Vault Telemetry Modal */}
       <ColdStorageDetailModal
@@ -493,12 +568,13 @@ function ColdStorageContent() {
         facility={bookingFacility}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSuccess={() =>
+        onSuccess={() => {
+          loadStorageData();
           toast({
             title: "Chamber Booking Submitted",
-            description: "Your cold storage reservation request has been registered. Facility manager will contact you shortly.",
-          })
-        }
+            description: "Your cold storage reservation has been saved and synced with the operator portal.",
+          });
+        }}
       />
     </div>
   );

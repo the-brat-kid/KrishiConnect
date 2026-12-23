@@ -2,6 +2,9 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useLanguage } from "@/lib/language-context";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/use-toast";
+import api from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -130,8 +133,50 @@ const POPULAR_ORIGINS = [
 
 export default function TransportationPage() {
   const { userLocation, selectedMandiObj, isUsingLiveGps } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [fromCity, setFromCity] = useState("Delhi NCR");
   const [hasCustomizedOrigin, setHasCustomizedOrigin] = useState(false);
+
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [myBookings, setMyBookings] = useState<any[]>([]);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
+  const [requesterName, setRequesterName] = useState("");
+  const [requesterPhone, setRequesterPhone] = useState("");
+  const [pickupDate, setPickupDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split("T")[0]);
+  const [dispatchNotes, setDispatchNotes] = useState("");
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setRequesterName((prev) => prev || user.full_name || "");
+      setRequesterPhone((prev) => prev || user.phone || "");
+    }
+  }, [user]);
+
+  const loadTransportData = async () => {
+    try {
+      const [vRes, bRes] = await Promise.allSettled([
+        api.get("/transport/vehicles?available_only=true"),
+        api.get("/transport/bookings?scope=my_requests"),
+      ]);
+      if (vRes.status === "fulfilled" && Array.isArray(vRes.value.data)) {
+        setVehicles(vRes.value.data);
+        if (vRes.value.data.length > 0 && !selectedVehicleId) {
+          setSelectedVehicleId(vRes.value.data[0].id);
+        }
+      }
+      if (bRes.status === "fulfilled" && Array.isArray(bRes.value.data)) {
+        setMyBookings(bRes.value.data);
+      }
+    } catch {
+      // ignore initial offline load
+    }
+  };
+
+  useEffect(() => {
+    loadTransportData();
+  }, []);
 
   useEffect(() => {
     if (!hasCustomizedOrigin && (isUsingLiveGps ? userLocation : selectedMandiObj)) {
@@ -230,6 +275,41 @@ export default function TransportationPage() {
       (c) => c.region === corridorRegionFilter || (corridorRegionFilter === "National" && c.distance > 800)
     );
   }, [corridorRegionFilter]);
+
+  const handleDispatchBooking = async (vehicleOverrideId?: string) => {
+    const cleanPhone = requesterPhone.replace(/\D/g, "").slice(-10) || user?.phone || "9876543210";
+    const chosenId = vehicleOverrideId || selectedVehicleId || undefined;
+    setBookingSubmitting(true);
+    try {
+      await api.post("/transport/bookings", {
+        vehicle_id: chosenId,
+        requester_name: requesterName.trim() || user?.full_name || "Farmer",
+        requester_phone: cleanPhone,
+        origin: fromCity.trim() || "Mandi Hub",
+        destination: activeDestination,
+        commodity,
+        weight_mt: weightMt,
+        distance_km: activeDistance,
+        estimated_fare: Math.round((calculation.totalMin + calculation.totalMax) / 2),
+        pickup_date: pickupDate,
+        notes: dispatchNotes.trim() || `${activeTruck.name} (${calculation.transitTime})`,
+      });
+      toast({
+        title: "Freight Dispatch Request Sent",
+        description: `Booked ${weightMt} MT cargo from ${fromCity} to ${activeDestination}. Transporter notified.`,
+      });
+      setDispatchNotes("");
+      await loadTransportData();
+    } catch (err: any) {
+      toast({
+        title: "Freight Booking Failed",
+        description: err.response?.data?.detail || "Could not create transport booking.",
+        variant: "destructive",
+      });
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -566,6 +646,68 @@ export default function TransportationPage() {
                 </div>
               </div>
 
+              {/* Direct KrishiConnect Fleet Dispatch */}
+              <div className="pt-2">
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4" /> KrishiConnect Verified Fleet Dispatch
+                    </span>
+                    <Badge variant="outline" className="text-[10px]">
+                      {vehicles.length} Trucks Online
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <Input
+                      value={requesterName}
+                      onChange={(e) => setRequesterName(e.target.value)}
+                      placeholder="Your name"
+                      className="h-8 text-xs bg-background"
+                    />
+                    <Input
+                      value={requesterPhone}
+                      onChange={(e) => setRequesterPhone(e.target.value)}
+                      placeholder="10-digit mobile"
+                      className="h-8 text-xs bg-background"
+                    />
+                    <Input
+                      type="date"
+                      value={pickupDate}
+                      onChange={(e) => setPickupDate(e.target.value)}
+                      className="h-8 text-xs bg-background"
+                    />
+                    <select
+                      value={selectedVehicleId}
+                      onChange={(e) => setSelectedVehicleId(e.target.value)}
+                      className="h-8 px-2 rounded-md border border-input bg-background text-xs"
+                    >
+                      <option value="">Open Load Board (Any Verified Truck)</option>
+                      {vehicles.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.vehicle_name} ({v.capacity_mt} MT - ₹{v.rate_per_km}/km)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Input
+                    value={dispatchNotes}
+                    onChange={(e) => setDispatchNotes(e.target.value)}
+                    placeholder="Loading point / mandi gate instructions (optional)"
+                    className="h-8 text-xs bg-background"
+                  />
+                  <Button
+                    type="button"
+                    disabled={bookingSubmitting}
+                    onClick={() => handleDispatchBooking()}
+                    className="w-full h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white"
+                  >
+                    {bookingSubmitting
+                      ? "Dispatching to Transporters..."
+                      : `Dispatch Load (${weightMt} MT • Est. ₹${Math.round((calculation.totalMin + calculation.totalMax) / 2).toLocaleString("en-IN")})`}
+                  </Button>
+                </div>
+              </div>
+
               {/* Dedicated Online Booking Card with All India Transport */}
               <div className="pt-2">
                 <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-3 shadow-xs">
@@ -623,6 +765,96 @@ export default function TransportationPage() {
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Verified Fleets & My Dispatch Bookings */}
+      <div className="grid gap-6 lg:grid-cols-12 pt-2">
+        <Card className="lg:col-span-7">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Truck className="h-4 w-4 text-primary" />
+              Verified Agricultural Fleets ({vehicles.length})
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Registered KrishiConnect transporters accepting farm-gate &amp; mandi-to-mandi hauls
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5 max-h-[360px] overflow-y-auto">
+            {vehicles.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-6 text-center">
+                No verified trucks currently online. Post a load above for open board pickup.
+              </p>
+            ) : (
+              vehicles.map((v) => (
+                <div key={v.id} className="p-3 rounded-lg border border-border/70 bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm">{v.vehicle_name}</span>
+                      <Badge variant="outline" className="text-[10px]">{v.vehicle_type}</Badge>
+                      {v.is_reefer && <Badge className="text-[10px] bg-blue-500/20 text-blue-500 border-blue-500/30">Reefer</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {v.operator_name} • {v.base_location}, {v.state} • {v.capacity_mt} MT ({v.operating_corridors})
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="text-right">
+                      <span className="text-xs font-mono font-bold text-primary block">₹{v.rate_per_km}/km</span>
+                      <span className="text-[10px] text-muted-foreground">Base ₹{v.base_fare}</span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={bookingSubmitting}
+                      onClick={() => {
+                        setSelectedVehicleId(v.id);
+                        handleDispatchBooking(v.id);
+                      }}
+                      className="h-7 text-xs"
+                    >
+                      Book Truck
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-5">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Clock className="h-4 w-4 text-emerald-500" />
+              My Freight Dispatch Requests ({myBookings.length})
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Live status updates from assigned fleet operators
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5 max-h-[360px] overflow-y-auto">
+            {myBookings.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-6 text-center">
+                No freight dispatches submitted yet.
+              </p>
+            ) : (
+              myBookings.map((b) => (
+                <div key={b.id} className="p-3 rounded-lg border border-border/70 bg-muted/20 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-xs">{b.origin} &rarr; {b.destination}</span>
+                    <Badge variant="outline" className="text-[10px] uppercase">{b.status}</Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {b.commodity} • {b.weight_mt} MT ({b.distance_km} km) • Pickup {b.pickup_date}
+                  </p>
+                  <div className="flex justify-between text-xs pt-1">
+                    <span className="text-muted-foreground">{b.requester_name} ({b.requester_phone})</span>
+                    <span className="font-mono font-bold text-primary">₹{Number(b.estimated_fare).toLocaleString("en-IN")}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Popular Agricultural Trade Corridors Table */}

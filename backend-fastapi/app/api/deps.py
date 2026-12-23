@@ -12,12 +12,12 @@ from app.models.business_profile import BusinessProfile
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
 
+
 async def get_current_user(
     request: Request,
     db: AsyncSession = Depends(get_db),
     token: str = Depends(oauth2_scheme)
 ) -> User:
-    # Check per-request cached instance to avoid duplicate queries within the same request lifecycle
     if hasattr(request.state, "current_user") and request.state.current_user is not None:
         return request.state.current_user
 
@@ -35,7 +35,6 @@ async def get_current_user(
     except JWTError:
         raise credentials_exception
 
-    # Combined Outer Join: Fetches User AND BusinessProfile in a single ultra-fast query
     result = await db.execute(
         select(User, BusinessProfile)
         .outerjoin(BusinessProfile, BusinessProfile.user_id == User.id)
@@ -62,12 +61,12 @@ async def get_optional_current_user(
     except HTTPException:
         return None
 
+
 async def get_current_business_profile(
     request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ) -> BusinessProfile:
-    # Use profile cached during get_current_user joined query (0 additional database queries)
     if hasattr(request.state, "current_profile") and request.state.current_profile is not None:
         return request.state.current_profile
 
@@ -77,3 +76,19 @@ async def get_current_business_profile(
         raise HTTPException(status_code=404, detail="Business profile not found")
     request.state.current_profile = profile
     return profile
+
+
+async def require_verified_kyc(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Enforce that user has completed either Aadhaar or PAN verification before trusted operations."""
+    if (current_user.kyc_status or "PENDING").upper() != "VERIFIED":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "KYC_REQUIRED",
+                "detail": "Account not verified. Complete Aadhaar or PAN verification to unlock this action.",
+                "message": "Account not verified. Complete Aadhaar or PAN verification to unlock this action.",
+            },
+        )
+    return current_user

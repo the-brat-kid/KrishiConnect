@@ -422,3 +422,100 @@ def verify_and_decode_aadhaar_qr(
         "dedup_hash": dedup_hash,
         "verified_at": datetime.utcnow().isoformat(),
     }
+
+
+# ---------------------------------------------------------------------------
+# Verhoeff Checksum for 12-Digit Aadhaar & Strict PAN Format Verification
+# ---------------------------------------------------------------------------
+_VERHOEFF_D = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+]
+_VERHOEFF_P = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+]
+
+
+def verify_verhoeff_checksum(number: str) -> bool:
+    """Validate UIDAI Verhoeff checksum on a numeric string."""
+    if not number or not number.isdigit():
+        return False
+    c = 0
+    for i, item in enumerate(reversed(number)):
+        c = _VERHOEFF_D[c][_VERHOEFF_P[i % 8][int(item)]]
+    return c == 0
+
+
+def validate_aadhaar_number(raw_aadhaar: str) -> Dict[str, str]:
+    """Validate 12-digit Indian Aadhaar number using UIDAI rules + Verhoeff checksum."""
+    digits = "".join(ch for ch in (raw_aadhaar or "") if ch.isdigit())
+    if len(digits) != 12:
+        raise HTTPException(status_code=400, detail="Aadhaar number must be exactly 12 digits.")
+    if digits[0] in ("0", "1"):
+        raise HTTPException(status_code=400, detail="Invalid Aadhaar number: cannot start with 0 or 1.")
+    if len(set(digits)) == 1:
+        raise HTTPException(status_code=400, detail="Invalid Aadhaar number: repeated identical digits rejected.")
+    if not verify_verhoeff_checksum(digits):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Aadhaar number: UIDAI Verhoeff checksum failed. Please check the 12 digits.",
+        )
+
+    salt = getattr(settings, "KYC_HASH_SECRET", "krishiconnect_offline_aadhaar_secret_salt_2026")
+    dedup_hash = hashlib.sha256(f"aadhaar:{digits}:{salt}".encode("utf-8")).hexdigest()
+    masked = f"XXXX-XXXX-{digits[-4:]}"
+    return {"masked": masked, "dedup_hash": dedup_hash}
+
+
+PAN_ENTITY_TYPES = {
+    "P": "Individual",
+    "C": "Company",
+    "H": "Hindu Undivided Family (HUF)",
+    "F": "Partnership Firm / LLP",
+    "A": "Association of Persons (FPO/AOP)",
+    "T": "Trust",
+    "B": "Body of Individuals",
+    "L": "Local Authority",
+    "J": "Artificial Juridical Person",
+    "G": "Government",
+}
+
+
+def validate_pan_number(raw_pan: str) -> Dict[str, str]:
+    """Validate Indian Income Tax PAN syntax, entity code, and compute salted dedup hash."""
+    import re
+    pan = (raw_pan or "").strip().upper()
+    if not re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", pan):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid PAN format. Must be 10 characters like ABCDE1234F (5 letters, 4 digits, 1 letter).",
+        )
+    entity_code = pan[3]
+    if entity_code not in PAN_ENTITY_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid PAN 4th character '{entity_code}'. Must be a valid taxpayer entity code (P, C, F, H, A, T, B, L, J, G).",
+        )
+    salt = getattr(settings, "KYC_HASH_SECRET", "krishiconnect_offline_aadhaar_secret_salt_2026")
+    dedup_hash = hashlib.sha256(f"pan:{pan}:{salt}".encode("utf-8")).hexdigest()
+    masked = f"{pan[:2]}XXX{pan[5:9]}{pan[9]}"
+    return {
+        "masked": masked,
+        "entity_type": PAN_ENTITY_TYPES[entity_code],
+        "dedup_hash": dedup_hash,
+    }

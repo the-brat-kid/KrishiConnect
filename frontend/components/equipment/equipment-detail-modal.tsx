@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Tractor,
   ShieldCheck,
@@ -24,6 +24,9 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { EquipmentItem, PricingUnit, EquipmentBookingPayload } from "@/types/equipment";
+import api from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +62,8 @@ export function EquipmentDetailModal({
   onClose,
   onBookSuccess,
 }: EquipmentDetailModalProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"specs" | "calculator" | "booking">("specs");
 
   // Calculator state
@@ -66,8 +71,8 @@ export function EquipmentDetailModal({
   const [calcUnits, setCalcUnits] = useState<number>(2);
 
   // Booking form state
-  const [farmerName, setFarmerName] = useState("");
-  const [farmerPhone, setFarmerPhone] = useState("");
+  const [farmerName, setFarmerName] = useState(user?.full_name || "");
+  const [farmerPhone, setFarmerPhone] = useState(user?.phone || "");
   const [village, setVillage] = useState("");
   const [bookingDate, setBookingDate] = useState(
     new Date(Date.now() + 86400000).toISOString().split("T")[0]
@@ -76,6 +81,17 @@ export function EquipmentDetailModal({
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setFarmerName((prev) => prev || user.full_name || "");
+      setFarmerPhone((prev) => prev || user.phone || "");
+    }
+  }, [user]);
+
+  useEffect(() => {
+    setConfirmedBookingId(null);
+  }, [equipment?.id, isOpen]);
 
   // Machine specs generator based on category & model
   const categorySpecs = useMemo(() => {
@@ -187,31 +203,46 @@ export function EquipmentDetailModal({
     setIsSubmitting(true);
 
     try {
-      await new Promise((r) => setTimeout(r, 800));
+      const cleanPhone = farmerPhone.replace(/\D/g, "").slice(-10) || user?.phone || "9876543210";
+      const res = await api.post(`/equipment/${equipment.id}/book`, {
+        farmer_name: farmerName.trim() || user?.full_name || "Farmer",
+        farmer_phone: cleanPhone,
+        village: village.trim(),
+        district: equipment.district,
+        pricing_unit: calcUnit,
+        duration_units: calcUnits,
+        booking_date: bookingDate,
+        needs_operator: equipment.operatorIncluded || needsOperator,
+        notes: notes.trim() || undefined,
+      });
 
       const payload: EquipmentBookingPayload = {
         equipmentId: equipment.id,
         equipmentName: equipment.name,
-        farmerName,
-        farmerPhone,
-        village,
+        farmerName: farmerName.trim() || user?.full_name || "Farmer",
+        farmerPhone: cleanPhone,
+        village: village.trim(),
         district: equipment.district,
         pricingUnit: calcUnit,
         durationUnits: calcUnits,
         bookingDate,
         needsOperator: equipment.operatorIncluded || needsOperator,
         notes,
-        totalAmount: totalCalculatedCost,
+        totalAmount: res.data?.total_amount ?? totalCalculatedCost,
       };
 
-      const bookingId = `KC-EQ-${Date.now().toString().slice(-6)}`;
+      const bookingId = res.data?.id || `KC-EQ-${Date.now().toString().slice(-6)}`;
       setConfirmedBookingId(bookingId);
 
       if (onBookSuccess) {
         onBookSuccess(payload);
       }
-    } catch (err) {
-      console.error("Booking error:", err);
+    } catch (err: any) {
+      toast({
+        title: "Reservation Failed",
+        description: err.response?.data?.detail || "Could not dispatch machinery reservation.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

@@ -8,6 +8,7 @@ class SoilHealthLab(Base):
     __tablename__ = "soil_health_labs"
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    owner_user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
     name = Column(String(200), nullable=False)
     district = Column(String(100), nullable=False, index=True)
     location = Column(String(255), nullable=False)
@@ -48,6 +49,9 @@ class SoilHealthAppointment(Base):
     notes = Column(Text, nullable=True)
     status = Column(String(50), default="confirmed")
     total_amount = Column(Float, default=199.0)
+    ph_result = Column(String(30), nullable=True)
+    npk_result = Column(String(120), nullable=True)
+    report_summary = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     lab = relationship("SoilHealthLab", back_populates="appointments")

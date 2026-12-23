@@ -37,6 +37,7 @@ class FacilityUpdate(BaseModel):
 
 class FacilityResponse(FacilityBase):
     id: str
+    owner_user_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

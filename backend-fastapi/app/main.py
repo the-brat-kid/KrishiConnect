@@ -6,7 +6,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.security_middleware import EnterpriseSecurityMiddleware
 from app.models import Base
-from app.api.routes import auth, dashboard, customers, products, invoices, payments, expenses, reports, business_profile, crop_rates, cold_storage, soil_health, aadhaar_kyc, support
+from app.api.routes import auth, dashboard, customers, products, invoices, payments, expenses, reports, business_profile, crop_rates, cold_storage, soil_health, aadhaar_kyc, support, marketplace, equipment, transport
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi import Limiter
@@ -49,6 +49,18 @@ async def lifespan(app: FastAPI):
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_dedup_hash VARCHAR",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_document_filename VARCHAR",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_document_uploaded_at TIMESTAMP",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'farmer'",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_method VARCHAR",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_masked_id VARCHAR",
+        "ALTER TABLE business_profiles ADD COLUMN IF NOT EXISTS state VARCHAR",
+        "ALTER TABLE business_profiles ADD COLUMN IF NOT EXISTS district VARCHAR",
+        "ALTER TABLE business_profiles ADD COLUMN IF NOT EXISTS specialty VARCHAR",
+        "ALTER TABLE cold_storage_facilities ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(36)",
+        "ALTER TABLE soil_health_labs ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(36)",
+        "ALTER TABLE soil_health_appointments ADD COLUMN IF NOT EXISTS ph_result VARCHAR(30)",
+        "ALTER TABLE soil_health_appointments ADD COLUMN IF NOT EXISTS npk_result VARCHAR(120)",
+        "ALTER TABLE soil_health_appointments ADD COLUMN IF NOT EXISTS report_summary TEXT",
         "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_kyc_dedup_hash ON users (kyc_dedup_hash)",
     ]
     async with engine.begin() as conn:
@@ -111,6 +123,10 @@ app.include_router(crop_rates.router, prefix=f"{settings.API_V1_STR}/crop-rates"
 app.include_router(cold_storage.router, prefix=f"{settings.API_V1_STR}/cold-storage", tags=["cold-storage"])
 app.include_router(soil_health.router, prefix=f"{settings.API_V1_STR}/soil-health", tags=["soil-health"])
 app.include_router(aadhaar_kyc.router, prefix=f"{settings.API_V1_STR}/kyc/aadhaar", tags=["aadhaar-kyc"])
+app.include_router(aadhaar_kyc.unified_kyc_router, prefix=f"{settings.API_V1_STR}/kyc", tags=["kyc"])
+app.include_router(marketplace.router, prefix=f"{settings.API_V1_STR}/marketplace", tags=["marketplace"])
+app.include_router(equipment.router, prefix=f"{settings.API_V1_STR}/equipment", tags=["equipment"])
+app.include_router(transport.router, prefix=f"{settings.API_V1_STR}/transport", tags=["transport"])
 app.include_router(support.router, prefix=f"{settings.API_V1_STR}/support", tags=["support"])
 
 @app.get("/")

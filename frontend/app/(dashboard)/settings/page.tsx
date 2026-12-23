@@ -49,7 +49,9 @@ import {
   STATE_NAMES,
   getMandisForState,
 } from "@/lib/mandi-regions";
-import { AadhaarKycWidget } from "@/components/kyc/aadhaar-kyc-widget";
+import { KycVerificationHub } from "@/components/kyc/kyc-verification-hub";
+import { isKycVerified, getKycBadgeText, ROLE_DEFINITIONS } from "@/lib/roles";
+import { ShieldAlert } from "lucide-react";
 
 export default function SettingsPage() {
   const { data: profile, isLoading } = useBusinessProfile();
@@ -228,6 +230,8 @@ export default function SettingsPage() {
   }
 
   const isUpiValid = formData.upi_id.trim().includes("@") && formData.upi_id.trim().length >= 4;
+  const kycVerified = isKycVerified(user);
+  const kycLabel = getKycBadgeText(user);
 
   return (
     <div className="w-full space-y-6 max-w-6xl mx-auto pb-16 animate-page-enter">
@@ -278,10 +282,14 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("kyc")}
-            className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 transition-colors cursor-pointer bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-xl"
+            className={`text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer px-3 py-1.5 rounded-xl border ${
+              kycVerified
+                ? "text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border-emerald-500/25"
+                : "text-amber-300 hover:text-amber-200 bg-amber-500/15 border-amber-500/35"
+            }`}
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Verified KYC Active</span>
+            {kycVerified ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
+            <span>{kycLabel}</span>
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         )}
@@ -336,10 +344,11 @@ export default function SettingsPage() {
                     onChange={(e) => setFormData({ ...formData, business_type: e.target.value })}
                     className="h-11 w-full rounded-xl border border-white/15 bg-black/60 px-3.5 text-sm text-foreground focus:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 backdrop-blur-xl transition-all"
                   >
+                    {ROLE_DEFINITIONS.map((r) => (
+                      <option key={r.id} value={r.label}>{r.label}</option>
+                    ))}
                     <option value="farmer">Farmer / Kisan Producer</option>
                     <option value="trader">Commission Agent / Vyapari (APMC)</option>
-                    <option value="fpo">Farmer Producer Company (FPO)</option>
-                    <option value="wholesaler">Agri Wholesaler / Distributor</option>
                   </select>
                 </div>
 
@@ -723,67 +732,14 @@ export default function SettingsPage() {
       </div>
       )}
 
-      {/* KYC & Identity Verification Hub (UIDAI Offline Secure QR) */}
+      {/* KYC & Identity Verification Hub (Aadhaar + PAN) */}
       {activeTab === "kyc" && (
         <div className="space-y-6">
-          {/* Top Live KYC Status Banner */}
-          <div className="p-6 sm:p-7 rounded-3xl border border-emerald-500/40 bg-[#07140e]/92 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_35px_rgba(16,185,129,0.2)] flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-[0_0_25px_rgba(16,185,129,0.5)] shrink-0 border border-emerald-300/40">
-                <ShieldCheck className="h-9 w-9 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-sm">
-                    {kycName || user?.full_name || "Harsh Srivastava"}
-                  </h2>
-                </div>
-                <p className="text-xs font-medium text-zinc-300 font-mono flex items-center gap-2 flex-wrap">
-                  <span className="text-zinc-200 font-semibold">Mandi ID: APMC-OD-2026-9812</span>
-                  <span className="text-zinc-400">•</span>
-                  <span className="text-emerald-300 font-semibold">UIDAI Offline Verified</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-              <div className="p-3 rounded-2xl bg-black/60 border border-emerald-500/25 text-right min-w-[130px]">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-300 block">
-                  Verification Engine
-                </span>
-                <span className="text-xs font-bold text-emerald-300 font-mono">
-                  UIDAI PKCS1v15
-                </span>
-              </div>
-              <div className="p-3 rounded-2xl bg-black/60 border border-emerald-500/25 text-right min-w-[110px]">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-300 block">
-                  Privacy Mode
-                </span>
-                <span className="text-xs font-bold text-emerald-300 font-mono">
-                  100% Offline
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Verification Cards Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column (8 cols): Primary Offline Aadhaar Secure QR Widget */}
-            <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-              {/* Primary: Offline Aadhaar Secure QR Verification (Zero Paid APIs) */}
-              <AadhaarKycWidget
-                onVerified={(aadhaarData) => {
-                  if (aadhaarData.name) setKycName(aadhaarData.name);
-                  if (aadhaarData.dob) setKycDob(aadhaarData.dob);
-                  toast({
-                    title: "Aadhaar Identity Synced",
-                    description: `Verified details for ${aadhaarData.name} synced with your APMC profile.`,
-                  });
-                }}
-              />
+            <div className="lg:col-span-8 space-y-6">
+              <KycVerificationHub />
 
-              {/* Mandi Compliance & APMC Yard Affiliation */}
-              <div className="p-5 rounded-3xl border border-emerald-500/30 bg-[#07140e]/92 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.6)] space-y-3">
+              <div className="p-5 rounded-3xl border border-emerald-500/30 bg-[#07140e]/92 backdrop-blur-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-2">
                     <Compass className="h-4 w-4 text-emerald-400" />
@@ -796,125 +752,50 @@ export default function SettingsPage() {
                     <span className="text-emerald-300 font-mono font-bold">{selectedState}</span>
                   </div>
                   <p className="text-xs font-medium text-zinc-200">{selectedMandiObj.address}</p>
-                  <p className="text-[10px] text-zinc-400 font-mono pt-1">
-                    Coordinates: {selectedMandiObj.lat.toFixed(4)}°N, {selectedMandiObj.lon.toFixed(4)}°E • Mandi Code: APMC-{selectedMandiObj.id.toUpperCase()}
-                  </p>
-                </div>
-                <div className="text-[11px] font-medium text-zinc-300 flex items-center gap-1.5 pt-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span>Primary agricultural commodities are 0% GST exempt under Section 2(107) CGST Act.</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column (4 cols): Official Mandi ID Card Pass & Security Seal */}
-            <div className="lg:col-span-5 xl:col-span-4 space-y-6">
-              {/* Stylized Kisan Mandi Compliance Pass */}
-              <div className="p-6 rounded-3xl border border-emerald-500/50 bg-[#07140e]/95 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_30px_rgba(16,185,129,0.25)] space-y-5">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                      <BadgeCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-sm text-white">Kisan Mandi ID Pass</h3>
-                      <p className="text-[11px] font-medium text-zinc-300">Trade Credential</p>
-                    </div>
+            <div className="lg:col-span-4 space-y-6">
+              <div className={`p-6 rounded-3xl border backdrop-blur-2xl space-y-4 ${
+                kycVerified
+                  ? "border-emerald-500/50 bg-[#07140e]/95"
+                  : "border-amber-500/40 bg-amber-950/30"
+              }`}>
+                <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+                  <div className={`h-9 w-9 rounded-xl flex items-center justify-center border ${
+                    kycVerified
+                      ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
+                      : "bg-amber-500/20 border-amber-500/40 text-amber-300"
+                  }`}>
+                    {kycVerified ? <BadgeCheck className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-white">KrishiConnect Trade Pass</h3>
+                    <p className="text-[11px] text-zinc-300">
+                      {kycVerified ? `${user?.kyc_method || "KYC"} Verified` : "Verification Pending"}
+                    </p>
                   </div>
                 </div>
 
-                {/* Stylized QR Code Badge */}
-                <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-black/50 border border-white/15 space-y-3">
-                  <div className="p-3 rounded-2xl bg-white shadow-2xl border-4 border-emerald-500/50">
-                    {qrCodeDataUrl ? (
-                      <img src={qrCodeDataUrl} alt="Mandi KYC Pass QR" className="w-36 h-36" />
-                    ) : (
-                      <div className="w-36 h-36 bg-neutral-900 rounded-xl flex items-center justify-center text-emerald-400">
-                        <QrCode className="h-16 w-16" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-center">
-                    <span className="font-mono text-xs font-bold text-emerald-300 block">
-                      UIDAI SECURE QR VERIFIED
-                    </span>
-                    <span className="text-[10px] font-medium text-zinc-300 block">
-                      Official Encrypted Handshake
-                    </span>
-                  </div>
-                </div>
-
-                {/* Pass Fields */}
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/15">
-                    <span className="text-zinc-300 font-medium">Operator Name:</span>
-                    <span className="font-bold text-white">{kycName || user?.full_name || "Harsh Srivastava"}</span>
+                    <span className="text-zinc-300">Operator:</span>
+                    <span className="font-bold text-white">{user?.kyc_name || user?.full_name || "User"}</span>
                   </div>
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/15">
-                    <span className="text-zinc-300 font-medium">Mandi Hub:</span>
-                    <span className="font-bold text-emerald-300 truncate max-w-[170px]">
-                      {selectedMandiObj.name}
+                    <span className="text-zinc-300">Status:</span>
+                    <span className={`font-bold ${kycVerified ? "text-emerald-300" : "text-amber-300"}`}>
+                      {kycVerified ? "VERIFIED" : "UNVERIFIED (PENDING)"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/15">
-                    <span className="text-zinc-300 font-medium">State:</span>
-                    <span className="font-bold text-white">{selectedState}</span>
+                    <span className="text-zinc-300">Document ID:</span>
+                    <span className="font-mono font-bold text-white">{user?.kyc_masked_id || "Not Submitted"}</span>
                   </div>
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/15">
-                    <span className="text-zinc-300 font-medium">Auth Provider:</span>
-                    <span className="font-mono font-bold text-emerald-300">UIDAI PKCS1v15 (Offline)</span>
-                  </div>
-                </div>
-
-                {/* Download / Print Buttons */}
-                <div className="pt-2 flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => window.print()}
-                    className="flex-1 btn-liquid-glass h-9 text-xs font-semibold border-white/15 hover:border-white/30 inline-flex items-center justify-center gap-1.5"
-                  >
-                    <Printer className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Print Pass</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      toast({
-                        title: "KYC Pass Exported",
-                        description: "Encrypted Kisan Mandi Pass has been exported to your downloads.",
-                      });
-                    }}
-                    className="flex-1 btn-liquid-glass-primary h-9 text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Export Pass</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Offline Aadhaar Cryptographic SLA & Security Card */}
-              <div className="liquid-glass p-5 rounded-3xl border border-white/20 bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.4),0_12px_40px_rgba(0,0,0,0.5)] space-y-3">
-                <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                  <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Compliance Protocol</span>
-                  </span>
-                  <span className="text-emerald-400 font-mono text-[11px]">UIDAI Offline</span>
-                </div>
-
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">Verification Engine:</span>
-                    <span className="font-mono text-emerald-400 font-semibold">RSA-SHA256 PKCS1v15</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">Data Privacy:</span>
-                    <span className="font-mono text-foreground font-semibold">Zero Aadhaar Stored</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">External Paid APIs:</span>
-                    <span className="font-mono text-emerald-400 font-semibold">0 (100% Free / Self-Contained)</span>
+                    <span className="text-zinc-300">Jurisdiction:</span>
+                    <span className="font-bold text-emerald-300">{selectedState}</span>
                   </div>
                 </div>
               </div>

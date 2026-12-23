@@ -8,6 +8,9 @@ class BusinessProfileBase(BaseModel):
     upi_id: Optional[str] = None
     gst_number: Optional[str] = None
     address: Optional[str] = None
+    state: Optional[str] = None
+    district: Optional[str] = None
+    specialty: Optional[str] = None
     phone: Optional[str] = None
     logo_base64: Optional[str] = None
 
@@ -17,6 +20,9 @@ class BusinessProfileUpdate(BaseModel):
     upi_id: Optional[str] = None
     gst_number: Optional[str] = None
     address: Optional[str] = None
+    state: Optional[str] = None
+    district: Optional[str] = None
+    specialty: Optional[str] = None
     phone: Optional[str] = None
     logo_base64: Optional[str] = None
 

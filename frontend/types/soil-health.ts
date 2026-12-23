@@ -35,6 +35,9 @@ export interface SoilHealthAppointment {
   notes?: string;
   status: "confirmed" | "sample_collected" | "in_lab" | "report_ready" | "cancelled" | string;
   total_amount: number;
+  ph_result?: string;
+  npk_result?: string;
+  report_summary?: string;
   created_at: string;
   lab?: SoilHealthLab;
 }

@@ -12,12 +12,14 @@ from app.models.soil_health import SoilHealthLab, SoilHealthAppointment
 from app.models.user import User
 from app.services.soil_ai_service import analyze_soil_report_image, analyze_soil_values
 from app.schemas.soil_health import (
+    SoilLabCreate,
     SoilLabResponse,
     SoilAppointmentCreate,
     SoilAppointmentResponse,
     SoilAppointmentStatusUpdate,
+    SoilAppointmentReportUpdate,
 )
-from app.api.deps import get_current_user, get_optional_current_user
+from app.api.deps import get_current_user, get_optional_current_user, require_verified_kyc
 
 router = APIRouter()
 
@@ -179,6 +181,97 @@ async def list_soil_labs(
     query = query.order_by(desc(SoilHealthLab.rating))
     result = await db.execute(query)
     return result.scalars().all()
+
+
+@router.post("/labs", response_model=SoilLabResponse, status_code=status.HTTP_201_CREATED)
+async def register_soil_lab(
+    data: SoilLabCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_verified_kyc),
+):
+    """Register a verified soil testing shop / diagnostic lab visible to all farmers."""
+    lab = SoilHealthLab(
+        id=str(uuid.uuid4()),
+        owner_user_id=current_user.id,
+        name=data.name.strip(),
+        district=data.district.strip(),
+        location=data.location.strip(),
+        state=data.state.strip(),
+        pincode=data.pincode.strip() if data.pincode else None,
+        contact_phone=data.contact_phone.strip(),
+        accreditation=data.accreditation.strip(),
+        turnaround_days=data.turnaround_days,
+        doorstep_collection=data.doorstep_collection,
+        base_fee=data.base_fee,
+        supported_tests=data.supported_tests,
+        rating=5.0,
+        total_tests_conducted=0,
+        is_active=True,
+    )
+    db.add(lab)
+    await db.commit()
+    await db.refresh(lab)
+    return lab
+
+
+@router.get("/operator/labs", response_model=List[SoilLabResponse])
+async def list_operator_labs(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    await _seed_labs_if_empty(db)
+    res = await db.execute(
+        select(SoilHealthLab)
+        .where(SoilHealthLab.owner_user_id == current_user.id)
+        .order_by(desc(SoilHealthLab.created_at))
+    )
+    return res.scalars().all()
+
+
+@router.get("/operator/appointments", response_model=List[SoilAppointmentResponse])
+async def list_operator_appointments(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = (
+        select(SoilHealthAppointment)
+        .join(SoilHealthLab, SoilHealthLab.id == SoilHealthAppointment.lab_id)
+        .options(selectinload(SoilHealthAppointment.lab))
+        .where(SoilHealthLab.owner_user_id == current_user.id)
+        .order_by(desc(SoilHealthAppointment.created_at))
+    )
+    res = await db.execute(q)
+    return res.scalars().all()
+
+
+@router.patch("/appointments/{appointment_id}/report", response_model=SoilAppointmentResponse)
+async def submit_appointment_report(
+    appointment_id: str,
+    data: SoilAppointmentReportUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_verified_kyc),
+):
+    q = select(SoilHealthAppointment).options(selectinload(SoilHealthAppointment.lab)).where(SoilHealthAppointment.id == appointment_id)
+    res = await db.execute(q)
+    apt = res.scalar_one_or_none()
+    if not apt:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    if apt.lab and apt.lab.owner_user_id and apt.lab.owner_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the assigned soil lab owner can update this test report.")
+
+    apt.status = data.status
+    if data.ph_result is not None:
+        apt.ph_result = data.ph_result
+    if data.npk_result is not None:
+        apt.npk_result = data.npk_result
+    if data.report_summary is not None:
+        apt.report_summary = data.report_summary
+    if data.status == "completed" and apt.lab:
+        apt.lab.total_tests_conducted = (apt.lab.total_tests_conducted or 0) + 1
+
+    await db.commit()
+    await db.refresh(apt)
+    return apt
 
 
 @router.get("/appointments", response_model=List[SoilAppointmentResponse])

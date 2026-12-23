@@ -1,10 +1,9 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import Column, String, DateTime
+from sqlalchemy import Column, String, DateTime, Boolean
 from sqlalchemy.orm import mapped_column, Mapped
 from app.core.database import Base
-from sqlalchemy.dialects.postgresql import UUID
 
 class User(Base):
     __tablename__ = "users"
@@ -13,9 +12,15 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String, nullable=False)
     phone: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
-    
-    # Offline Aadhaar Secure QR KYC Fields
+
+    # Multi-role & Onboarding State
+    role: Mapped[str] = mapped_column(String, default="farmer", server_default="farmer")
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    # KYC Fields (Offline Aadhaar Secure QR, Aadhaar Document, or PAN Card)
     kyc_status: Mapped[str] = mapped_column(String, default="PENDING")
+    kyc_method: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    kyc_masked_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     kyc_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     kyc_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     kyc_dob: Mapped[Optional[str]] = mapped_column(String, nullable=True)
@@ -23,4 +28,3 @@ class User(Base):
     kyc_dedup_hash: Mapped[Optional[str]] = mapped_column(String, unique=True, index=True, nullable=True)
     kyc_document_filename: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     kyc_document_uploaded_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-

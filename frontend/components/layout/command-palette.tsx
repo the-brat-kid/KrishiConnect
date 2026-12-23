@@ -22,7 +22,12 @@ import {
   Settings,
   CornerDownLeft,
   X,
+  Gavel,
+  Snowflake,
+  Factory,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { getUserRole, UserRole } from "@/lib/roles";
 
 interface QuickCommand {
   title: string;
@@ -30,16 +35,81 @@ interface QuickCommand {
   href: string;
   keywords: string;
   badge?: string;
+  roles?: UserRole[];
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const COMMANDS: QuickCommand[] = [
+  {
+    title: "F&O Buyer Demand & Bidding Hub",
+    subtitle: "Location-wise crop demand, verified farmers & live auctions",
+    href: "/fno-buyer",
+    keywords: "fno buyer demand location bid auction farmer",
+    badge: "Portal",
+    roles: ["fno_buyer", "industrialist"],
+    icon: Gavel,
+  },
+  {
+    title: "Equipment Renter Hub",
+    subtitle: "Manage machinery fleet and incoming farmer rental requests",
+    href: "/renter",
+    keywords: "renter equipment tractor harvester booking",
+    badge: "Portal",
+    roles: ["equipment_renter"],
+    icon: Tractor,
+  },
+  {
+    title: "Transporter Fleet & Load Board",
+    subtitle: "Register trucks, view freight loads & accept agri haulage",
+    href: "/transporter",
+    keywords: "transporter truck freight load haulage",
+    badge: "Portal",
+    roles: ["transporter"],
+    icon: Truck,
+  },
+  {
+    title: "Cold Storage Operator Hub",
+    subtitle: "Register cold storage vaults & manage farmer storage bookings",
+    href: "/cold-storage-operator",
+    keywords: "cold storage operator warehouse vault",
+    badge: "Portal",
+    roles: ["cold_storage"],
+    icon: Snowflake,
+  },
+  {
+    title: "Soil Testing Lab Partner Hub",
+    subtitle: "Register your soil check shop & manage farmer soil tests",
+    href: "/soil-labs",
+    keywords: "soil lab shop testing appointment npk",
+    badge: "Portal",
+    roles: ["soil_lab"],
+    icon: FlaskConical,
+  },
+  {
+    title: "Industrialist & Mill Portal",
+    subtitle: "Raw material procurement, freight & cold chain",
+    href: "/industrialist",
+    keywords: "industrialist mill processor procurement",
+    badge: "Portal",
+    roles: ["industrialist"],
+    icon: Factory,
+  },
+  {
+    title: "Buyer Demands & Live Auctions",
+    subtitle: "List harvest lots & bid on F&O buyer demands",
+    href: "/mandi-bids",
+    keywords: "bids auctions fno demand sell harvest",
+    badge: "Live",
+    roles: ["farmer"],
+    icon: Gavel,
+  },
   {
     title: "KrishiAI Command Hub",
     subtitle: "AI Crop Doctor, Mandi Arbitrage & Govt Schemes",
     href: "/ai",
     keywords: "ai doctor disease leaf arbitrage schemes subsidy gemini",
     badge: "AI",
+    roles: ["farmer"],
     icon: Sparkles,
   },
   {
@@ -48,6 +118,7 @@ const COMMANDS: QuickCommand[] = [
     href: "/crop-rates",
     keywords: "mandi prices rates onion tomato paddy potato wheat",
     badge: "Live",
+    roles: ["farmer", "fno_buyer", "cold_storage", "industrialist"],
     icon: TrendingUp,
   },
   {
@@ -55,7 +126,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Log seeds, fertilizer, labour, tractor & freight costs",
     href: "/expenses",
     keywords: "expenses cost ledger money spend input",
-    badge: "New",
+    roles: ["farmer"],
     icon: Wallet,
   },
   {
@@ -63,7 +134,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Net P&L, GST slabs, receivables aging & CSV exports",
     href: "/reports",
     keywords: "reports pnl profit loss gst csv tax",
-    badge: "New",
+    roles: ["farmer"],
     icon: BarChart3,
   },
   {
@@ -71,6 +142,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Overview of revenue, weather, live staples & orders",
     href: "/dashboard",
     keywords: "home overview dashboard kpi",
+    roles: ["farmer"],
     icon: LayoutDashboard,
   },
   {
@@ -78,13 +150,15 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Price momentum charts & historical market swings",
     href: "/rate-trends",
     keywords: "trends chart history graph price",
+    roles: ["farmer", "fno_buyer"],
     icon: LineChart,
   },
   {
     title: "Soil Health Check",
-    subtitle: "AI Soil Card scanner & ICAR lab sample booking",
+    subtitle: "AI Soil Card scanner & certified lab sample booking",
     href: "/soil-health",
     keywords: "soil npk ph lab test health card",
+    roles: ["farmer"],
     icon: FlaskConical,
   },
   {
@@ -92,6 +166,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Rabi profitability simulator & ROI per acre",
     href: "/crop-planner",
     keywords: "planner roi acre profit msp rabi",
+    roles: ["farmer"],
     icon: Sprout,
   },
   {
@@ -100,6 +175,7 @@ const COMMANDS: QuickCommand[] = [
     href: "/weather",
     keywords: "weather rain forecast spray wind temperature",
     badge: "Live",
+    roles: ["farmer"],
     icon: CloudSun,
   },
   {
@@ -107,6 +183,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Book agricultural haulage trucks & calculate freight",
     href: "/transportation",
     keywords: "truck freight transport logistics delivery",
+    roles: ["farmer", "fno_buyer", "transporter", "industrialist"],
     icon: Truck,
   },
   {
@@ -114,6 +191,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Reserve temperature-controlled storage chambers",
     href: "/cold-storage",
     keywords: "cold storage warehouse vault potato onion",
+    roles: ["farmer", "fno_buyer", "industrialist"],
     icon: Warehouse,
   },
   {
@@ -121,6 +199,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Rent tractors, harvesters, rotavators & agri-drones",
     href: "/equipment",
     keywords: "tractor harvester drone equipment rent",
+    roles: ["farmer", "equipment_renter"],
     icon: Tractor,
   },
   {
@@ -135,6 +214,7 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Manage commodities, HSN codes & stock quantities",
     href: "/products",
     keywords: "products inventory stock hsn",
+    roles: ["farmer"],
     icon: Package,
   },
   {
@@ -142,13 +222,14 @@ const COMMANDS: QuickCommand[] = [
     subtitle: "Manage mandi traders, buyers & receivables",
     href: "/customers",
     keywords: "buyers customers traders directory",
+    roles: ["farmer"],
     icon: Users,
   },
   {
-    title: "Settings & Aadhaar KYC",
-    subtitle: "Business profile, GSTIN, UPI ID & Offline Aadhaar KYC",
+    title: "Settings & Aadhaar/PAN KYC",
+    subtitle: "Business profile, GSTIN, UPI ID & Identity Verification",
     href: "/settings",
-    keywords: "settings profile kyc aadhaar upi",
+    keywords: "settings profile kyc aadhaar pan upi",
     icon: Settings,
   },
 ];
@@ -158,6 +239,8 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const router = useRouter();
+  const { user, businessProfile } = useAuth();
+  const role = getUserRole(user, businessProfile);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -178,15 +261,16 @@ export function CommandPalette() {
   }, []);
 
   const results = useMemo(() => {
+    const roleScoped = COMMANDS.filter((c) => !c.roles || c.roles.includes(role));
     const q = query.toLowerCase().trim();
-    if (!q) return COMMANDS;
-    return COMMANDS.filter(
+    if (!q) return roleScoped;
+    return roleScoped.filter(
       (c) =>
         c.title.toLowerCase().includes(q) ||
         c.subtitle.toLowerCase().includes(q) ||
         c.keywords.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, role]);
 
   useEffect(() => {
     setSelectedIndex(0);

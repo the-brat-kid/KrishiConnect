@@ -1,9 +1,29 @@
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class SoilLabCreate(BaseModel):
+    name: str
+    district: str
+    location: str
+    state: str = "Odisha"
+    pincode: Optional[str] = None
+    contact_phone: str
+    accreditation: str = "ICAR / Govt Soil Testing Certified"
+    turnaround_days: int = Field(2, ge=1, le=14)
+    doorstep_collection: bool = True
+    base_fee: float = Field(199.0, gt=0)
+    supported_tests: List[str] = [
+        "12-Parameter Complete Health Card",
+        "Basic NPK + pH + Organic Carbon",
+        "Micronutrient Panel (Zn, Fe, Cu, Mn, B)",
+    ]
+
 
 class SoilLabResponse(BaseModel):
     id: str
+    owner_user_id: Optional[str] = None
     name: str
     district: str
     location: str
@@ -59,6 +79,9 @@ class SoilAppointmentResponse(BaseModel):
     notes: Optional[str] = None
     status: str
     total_amount: float
+    ph_result: Optional[str] = None
+    npk_result: Optional[str] = None
+    report_summary: Optional[str] = None
     created_at: datetime
     lab: Optional[SoilLabResponse] = None
 
@@ -68,3 +91,10 @@ class SoilAppointmentResponse(BaseModel):
 
 class SoilAppointmentStatusUpdate(BaseModel):
     status: str
+
+
+class SoilAppointmentReportUpdate(BaseModel):
+    status: str = "completed"
+    ph_result: Optional[str] = None
+    npk_result: Optional[str] = None
+    report_summary: Optional[str] = None

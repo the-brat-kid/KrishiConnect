@@ -4,7 +4,14 @@ export interface User {
   name?: string;
   full_name?: string;
   role?: string;
+  onboarding_completed?: boolean;
   phone?: string;
+  kyc_status?: string;
+  kyc_method?: string | null;
+  kyc_masked_id?: string | null;
+  kyc_name?: string | null;
+  kyc_verified_at?: string | null;
+  kyc_document_filename?: string | null;
 }
 
 export interface BusinessProfile {
@@ -12,6 +19,9 @@ export interface BusinessProfile {
   business_name: string;
   business_type: string;
   address: string;
+  state?: string | null;
+  district?: string | null;
+  specialty?: string | null;
   gst_number: string;
   upi_id: string;
   phone?: string;

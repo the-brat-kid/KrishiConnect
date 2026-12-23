@@ -1,8 +1,8 @@
 import os
 import re
 from datetime import datetime
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request, status
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -12,10 +12,13 @@ from app.models.user import User
 from app.services.aadhaar_kyc_service import (
     verify_and_decode_aadhaar_qr,
     extract_qr_from_image,
+    validate_aadhaar_number,
+    validate_pan_number,
 )
 from app.services.audit_service import log_audit
 
 router = APIRouter()
+unified_kyc_router = APIRouter()
 
 MAX_KYC_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 MIN_KYC_FILE_SIZE = 100  # 100 Bytes minimum (cannot be blank/dummy)
@@ -42,7 +45,6 @@ def validate_and_sanitize_kyc_file(file: UploadFile, file_bytes: bytes) -> str:
             detail="Mandatory KYC file missing. You must upload an authentic document file.",
         )
 
-    # 1. Size Constraints
     size = len(file_bytes)
     if size < MIN_KYC_FILE_SIZE:
         raise HTTPException(
@@ -55,22 +57,15 @@ def validate_and_sanitize_kyc_file(file: UploadFile, file_bytes: bytes) -> str:
             detail=f"Uploaded KYC document exceeds the maximum 10MB size limit ({size / (1024 * 1024):.1f}MB).",
         )
 
-    # 2. Strict Magic Byte Verification (independent of user-supplied MIME or extension)
     is_valid_format = False
-    detected_type = "unknown"
-
     if file_bytes.startswith(b"\xff\xd8\xff"):
         is_valid_format = True
-        detected_type = "JPEG Image"
     elif file_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         is_valid_format = True
-        detected_type = "PNG Image"
     elif file_bytes.startswith(b"RIFF") and len(file_bytes) >= 12 and file_bytes[8:12] == b"WEBP":
         is_valid_format = True
-        detected_type = "WebP Image"
     elif file_bytes.startswith(b"%PDF-"):
         is_valid_format = True
-        detected_type = "PDF Document"
 
     if not is_valid_format:
         raise HTTPException(
@@ -78,7 +73,6 @@ def validate_and_sanitize_kyc_file(file: UploadFile, file_bytes: bytes) -> str:
             detail="Invalid KYC file format: File header does not match a valid JPEG, PNG, WebP image or PDF document.",
         )
 
-    # 3. Path Traversal & Filename Sanitization
     raw_name = os.path.basename(file.filename.replace("\\", "/"))
     clean_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", raw_name)
     if not clean_name or clean_name.startswith("."):
@@ -106,16 +100,18 @@ class AadhaarKycResponse(BaseModel):
     photo_base64: Optional[str] = None
     verified_at: str
     document_filename: Optional[str] = None
+    kyc_method: Optional[str] = "AADHAAR_QR"
+    masked_id: Optional[str] = None
 
 
-@router.get("/status")
-async def get_aadhaar_kyc_status(
-    current_user: User = Depends(get_current_user),
-):
-    """Retrieve current user's Aadhaar KYC verification status & mandatory document status."""
+def _build_kyc_status_payload(current_user: User) -> dict:
+    kyc_status = (current_user.kyc_status or "PENDING").upper()
     return {
         "success": True,
-        "kyc_status": current_user.kyc_status or "PENDING",
+        "is_verified": kyc_status == "VERIFIED",
+        "kyc_status": kyc_status,
+        "kyc_method": current_user.kyc_method,
+        "kyc_masked_id": current_user.kyc_masked_id,
         "kyc_verified_at": current_user.kyc_verified_at.isoformat() if current_user.kyc_verified_at else None,
         "kyc_name": current_user.kyc_name,
         "kyc_dob": current_user.kyc_dob,
@@ -126,17 +122,95 @@ async def get_aadhaar_kyc_status(
     }
 
 
+@unified_kyc_router.get("/status")
+async def get_unified_kyc_status(current_user: User = Depends(get_current_user)):
+    """Retrieve unified Aadhaar or PAN verification status for the signed-in user."""
+    return _build_kyc_status_payload(current_user)
+
+
+@unified_kyc_router.post("/pan/verify")
+async def verify_pan_kyc(
+    pan_number: str = Form(..., description="10-character Indian PAN number (e.g. ABCDE1234F)"),
+    full_name: str = Form(..., description="Full name as printed on PAN card"),
+    dob: str = Form(..., description="Date of birth or incorporation (DD/MM/YYYY or YYYY-MM-DD)"),
+    file: UploadFile = File(..., description="Mandatory PAN card image or PDF"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Verify user identity via Indian PAN Card + mandatory document upload.
+    Validates PAN syntax & entity type code, validates uploaded file magic bytes,
+    checks cross-account deduplication, and marks user KYC VERIFIED.
+    """
+    if not full_name or len(full_name.strip()) < 2:
+        raise HTTPException(status_code=400, detail="Full name as printed on PAN card is required.")
+    if not dob or len(dob.strip()) < 4:
+        raise HTTPException(status_code=400, detail="Date of birth / incorporation is required.")
+
+    pan_info = validate_pan_number(pan_number)
+    file_bytes = await file.read()
+    clean_filename = validate_and_sanitize_kyc_file(file, file_bytes)
+
+    existing_q = await db.execute(
+        select(User).where(User.kyc_dedup_hash == pan_info["dedup_hash"], User.id != current_user.id)
+    )
+    if existing_q.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This PAN card is already verified with another KrishiConnect account.",
+        )
+
+    now = datetime.utcnow()
+    current_user.kyc_status = "VERIFIED"
+    current_user.kyc_method = "PAN"
+    current_user.kyc_masked_id = pan_info["masked"]
+    current_user.kyc_verified_at = now
+    current_user.kyc_name = full_name.strip()
+    current_user.kyc_dob = dob.strip()
+    current_user.kyc_dedup_hash = pan_info["dedup_hash"]
+    current_user.kyc_document_filename = clean_filename
+    current_user.kyc_document_uploaded_at = now
+
+    await db.commit()
+    await db.refresh(current_user)
+
+    await log_audit(
+        "pan_kyc_verified",
+        current_user.id,
+        None,
+        "user",
+        current_user.id,
+        {"method": "PAN", "entity_type": pan_info["entity_type"], "masked": pan_info["masked"], "filename": clean_filename},
+    )
+
+    return {
+        "success": True,
+        "message": f"PAN Card ({pan_info['masked']} • {pan_info['entity_type']}) verified successfully.",
+        "status": current_user.kyc_status,
+        "kyc_method": "PAN",
+        "masked_id": pan_info["masked"],
+        "entity_type": pan_info["entity_type"],
+        "name": current_user.kyc_name,
+        "dob": current_user.kyc_dob,
+        "document_filename": clean_filename,
+        "verified_at": now.isoformat(),
+    }
+
+
+@router.get("/status")
+async def get_aadhaar_kyc_status(
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve current user's Aadhaar/PAN KYC verification status & mandatory document status."""
+    return _build_kyc_status_payload(current_user)
+
+
 @router.post("/upload-document")
 async def upload_mandatory_kyc_document(
     file: UploadFile = File(..., description="Mandatory official Aadhaar/e-Aadhaar document (JPEG, PNG, WebP, PDF)"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Mandatory KYC Document Upload endpoint:
-    Validates file presence, magic bytes, size limits, and sanitizes filename.
-    Stores cryptographic audit confirmation of document submission.
-    """
     file_bytes = await file.read()
     clean_filename = validate_and_sanitize_kyc_file(file, file_bytes)
 
@@ -146,16 +220,14 @@ async def upload_mandatory_kyc_document(
     await db.commit()
     await db.refresh(current_user)
 
-    try:
-        await log_audit(
-            action="kyc_document_uploaded",
-            actor_id=current_user.id,
-            target_type="user",
-            target_id=current_user.id,
-            meta={"filename": clean_filename, "size_bytes": len(file_bytes)},
-        )
-    except Exception:
-        pass
+    await log_audit(
+        "kyc_document_uploaded",
+        current_user.id,
+        None,
+        "user",
+        current_user.id,
+        {"filename": clean_filename, "size_bytes": len(file_bytes)},
+    )
 
     return {
         "success": True,
@@ -166,21 +238,85 @@ async def upload_mandatory_kyc_document(
     }
 
 
+@router.post("/verify-document")
+async def verify_aadhaar_document_and_number(
+    aadhaar_number: str = Form(..., description="12-digit Aadhaar number"),
+    full_name: str = Form(..., description="Full name on Aadhaar card"),
+    dob: str = Form(..., description="Date of birth (DD/MM/YYYY or YYYY-MM-DD)"),
+    pincode: str = Form(..., description="6-digit residential pincode"),
+    file: UploadFile = File(..., description="Mandatory Aadhaar front/e-Aadhaar image or PDF"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Verify user identity using UIDAI Verhoeff-checksummed 12-digit Aadhaar number
+    plus mandatory Aadhaar document upload (JPEG/PNG/WebP/PDF).
+    """
+    if not full_name or len(full_name.strip()) < 2:
+        raise HTTPException(status_code=400, detail="Full name as printed on Aadhaar card is required.")
+    clean_pin = "".join(ch for ch in (pincode or "") if ch.isdigit())
+    if len(clean_pin) != 6:
+        raise HTTPException(status_code=400, detail="Valid 6-digit residential pincode is required.")
+
+    aadhaar_info = validate_aadhaar_number(aadhaar_number)
+    file_bytes = await file.read()
+    clean_filename = validate_and_sanitize_kyc_file(file, file_bytes)
+
+    existing_q = await db.execute(
+        select(User).where(User.kyc_dedup_hash == aadhaar_info["dedup_hash"], User.id != current_user.id)
+    )
+    if existing_q.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This Aadhaar identity is already verified with another KrishiConnect account.",
+        )
+
+    now = datetime.utcnow()
+    current_user.kyc_status = "VERIFIED"
+    current_user.kyc_method = "AADHAAR_DOC"
+    current_user.kyc_masked_id = aadhaar_info["masked"]
+    current_user.kyc_verified_at = now
+    current_user.kyc_name = full_name.strip()
+    current_user.kyc_dob = dob.strip()
+    current_user.kyc_pincode = clean_pin
+    current_user.kyc_dedup_hash = aadhaar_info["dedup_hash"]
+    current_user.kyc_document_filename = clean_filename
+    current_user.kyc_document_uploaded_at = now
+
+    await db.commit()
+    await db.refresh(current_user)
+
+    await log_audit(
+        "aadhaar_doc_kyc_verified",
+        current_user.id,
+        None,
+        "user",
+        current_user.id,
+        {"method": "AADHAAR_DOC", "masked": aadhaar_info["masked"], "filename": clean_filename},
+    )
+
+    return {
+        "success": True,
+        "message": f"Aadhaar ({aadhaar_info['masked']}) verified via Verhoeff checksum & official document.",
+        "status": current_user.kyc_status,
+        "kyc_method": "AADHAAR_DOC",
+        "masked_id": aadhaar_info["masked"],
+        "name": current_user.kyc_name,
+        "dob": current_user.kyc_dob,
+        "pincode": current_user.kyc_pincode,
+        "document_filename": clean_filename,
+        "verified_at": now.isoformat(),
+    }
+
+
 @router.post("/verify-qr", response_model=AadhaarKycResponse)
 async def verify_aadhaar_qr(
     payload: VerifyQrRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Verify live camera scanned Aadhaar Secure QR payload.
-    Cryptographically verifies RSA-SHA256 signature against UIDAI public keys.
-    Zero third-party APIs. Strict in-memory processing.
-    """
-    # 1. Cryptographic Verification Pipeline
     result = verify_and_decode_aadhaar_qr(payload.qr_data)
 
-    # 2. Privacy & Deduplication Check: Ensure identity isn't already claimed by another user
     dedup_hash = result["dedup_hash"]
     existing_q = await db.execute(
         select(User).where(User.kyc_dedup_hash == dedup_hash, User.id != current_user.id)
@@ -191,8 +327,10 @@ async def verify_aadhaar_qr(
             detail="This Aadhaar identity is already verified with another KrishiConnect account.",
         )
 
-    # 3. Update Current User KYC Record (Zero raw QR data stored)
+    masked_ref = f"QR-{result['reference_id'][-4:]}" if result.get("reference_id") else "UIDAI-QR"
     current_user.kyc_status = "VERIFIED"
+    current_user.kyc_method = "AADHAAR_QR"
+    current_user.kyc_masked_id = masked_ref
     current_user.kyc_verified_at = datetime.utcnow()
     current_user.kyc_name = result["name"]
     current_user.kyc_dob = result["dob"]
@@ -202,17 +340,14 @@ async def verify_aadhaar_qr(
     await db.commit()
     await db.refresh(current_user)
 
-    # 4. Audit Log
-    try:
-        await log_audit(
-            action="aadhaar_kyc_verified",
-            actor_id=current_user.id,
-            target_type="user",
-            target_id=current_user.id,
-            meta={"method": "qr_camera_scan", "matched_cert": result["matched_certificate"]},
-        )
-    except Exception:
-        pass
+    await log_audit(
+        "aadhaar_kyc_verified",
+        current_user.id,
+        None,
+        "user",
+        current_user.id,
+        {"method": "qr_camera_scan", "matched_cert": result["matched_certificate"]},
+    )
 
     return AadhaarKycResponse(
         success=True,
@@ -229,6 +364,8 @@ async def verify_aadhaar_qr(
         photo_base64=result["photo_base64"],
         verified_at=result["verified_at"],
         document_filename=current_user.kyc_document_filename,
+        kyc_method="AADHAAR_QR",
+        masked_id=masked_ref,
     )
 
 
@@ -238,25 +375,12 @@ async def verify_aadhaar_image(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Verify uploaded image containing dense Aadhaar Secure QR code.
-    Enforces mandatory document file upload constraints:
-    - Non-empty byte payload and size bounds (100B to 10MB)
-    - Magic byte inspection (JPEG, PNG, WebP)
-    - Path traversal sanitization
-    Extracts QR payload using zxing-cpp and runs cryptographic RSA verification.
-    """
-    # 1. Mandatory File Validation & Sanitization
     image_bytes = await file.read()
     clean_filename = validate_and_sanitize_kyc_file(file, image_bytes)
 
-    # 2. Extract QR payload via zxing-cpp
     qr_text = extract_qr_from_image(image_bytes)
-
-    # 3. Cryptographic Verification Pipeline
     result = verify_and_decode_aadhaar_qr(qr_text)
 
-    # 4. Deduplication Check
     dedup_hash = result["dedup_hash"]
     existing_q = await db.execute(
         select(User).where(User.kyc_dedup_hash == dedup_hash, User.id != current_user.id)
@@ -267,8 +391,10 @@ async def verify_aadhaar_image(
             detail="This Aadhaar identity is already verified with another KrishiConnect account.",
         )
 
-    # 5. Update User KYC with Mandatory Document Confirmation
+    masked_ref = f"QR-{result['reference_id'][-4:]}" if result.get("reference_id") else "UIDAI-QR"
     current_user.kyc_status = "VERIFIED"
+    current_user.kyc_method = "AADHAAR_QR"
+    current_user.kyc_masked_id = masked_ref
     current_user.kyc_verified_at = datetime.utcnow()
     current_user.kyc_name = result["name"]
     current_user.kyc_dob = result["dob"]
@@ -280,21 +406,14 @@ async def verify_aadhaar_image(
     await db.commit()
     await db.refresh(current_user)
 
-    # 6. Audit Log
-    try:
-        await log_audit(
-            action="aadhaar_kyc_verified",
-            actor_id=current_user.id,
-            target_type="user",
-            target_id=current_user.id,
-            meta={
-                "method": "image_upload_zxing",
-                "matched_cert": result["matched_certificate"],
-                "filename": clean_filename,
-            },
-        )
-    except Exception:
-        pass
+    await log_audit(
+        "aadhaar_kyc_verified",
+        current_user.id,
+        None,
+        "user",
+        current_user.id,
+        {"method": "image_upload_zxing", "matched_cert": result["matched_certificate"], "filename": clean_filename},
+    )
 
     return AadhaarKycResponse(
         success=True,
@@ -311,4 +430,6 @@ async def verify_aadhaar_image(
         photo_base64=result["photo_base64"],
         verified_at=result["verified_at"],
         document_filename=clean_filename,
+        kyc_method="AADHAAR_QR",
+        masked_id=masked_ref,
     )

@@ -18,10 +18,11 @@ const GOOGLE_CLIENT_ID =
 
 interface GoogleSignInButtonProps {
   text?: "continue_with" | "signin_with" | "signup_with";
+  roleHint?: string;
   className?: string;
 }
 
-export function GoogleSignInButton({ text = "continue_with", className = "" }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ text = "continue_with", roleHint, className = "" }: GoogleSignInButtonProps) {
   const { loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -42,10 +43,13 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
 
       try {
         setIsLoading(true);
-        await loginWithGoogle(response.credential, false);
+        const data = await loginWithGoogle(response.credential, false, roleHint);
+        const needsSetup = data?.user?.onboarding_completed === false;
         toast({
-          title: "Welcome to KrishiConnect!",
-          description: "Signed in with Google successfully.",
+          title: needsSetup ? "Google Connected! Complete Setup" : "Welcome back to KrishiConnect!",
+          description: needsSetup
+            ? "Select your role and enter your basic details to continue."
+            : "Signed in with Google successfully.",
         });
       } catch (error: any) {
         console.error("Google login error:", error);
@@ -61,7 +65,7 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, toast]
+    [loginWithGoogle, roleHint, toast]
   );
 
   const handleAccessTokenResponse = useCallback(
@@ -85,10 +89,13 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
 
       try {
         setIsLoading(true);
-        await loginWithGoogle(tokenResponse.access_token, true);
+        const data = await loginWithGoogle(tokenResponse.access_token, true, roleHint);
+        const needsSetup = data?.user?.onboarding_completed === false;
         toast({
-          title: "Welcome to KrishiConnect!",
-          description: "Signed in with Google successfully.",
+          title: needsSetup ? "Google Connected! Complete Setup" : "Welcome back to KrishiConnect!",
+          description: needsSetup
+            ? "Select your role and enter your basic details to continue."
+            : "Signed in with Google successfully.",
         });
       } catch (error: any) {
         console.error("Google access token login error:", error);
@@ -104,15 +111,13 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, toast]
+    [loginWithGoogle, roleHint, toast]
   );
 
-  // Initialize both Google GSI ID client and OAuth2 TokenClient
   const initGoogleClients = useCallback(() => {
     if (typeof window === "undefined" || !window.google?.accounts) return;
 
     try {
-      // 1. Initialize Google Identity Services (One Tap & ID token)
       if (window.google.accounts.id) {
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
@@ -135,7 +140,6 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
         }
       }
 
-      // 2. Initialize OAuth2 Token Client (Bulletproof direct popup trigger)
       if (window.google.accounts.oauth2) {
         tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
           client_id: GOOGLE_CLIENT_ID,
@@ -157,14 +161,12 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
   const handleCustomClick = () => {
     if (isLoading) return;
 
-    // Primary: Google OAuth2 popup client
     if (tokenClientRef.current) {
       setIsLoading(true);
       tokenClientRef.current.requestAccessToken({ prompt: "consent select_account" });
       return;
     }
 
-    // Fallback: Check if google script has loaded
     if (window.google?.accounts?.oauth2) {
       tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
@@ -176,7 +178,6 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
       return;
     }
 
-    // Fallback: One Tap prompt
     if (window.google?.accounts?.id) {
       window.google.accounts.id.prompt();
       return;
@@ -199,7 +200,6 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
         }}
       />
 
-      {/* Styled Liquid Glass Google Button (Full Width, Crisp & Responsive) */}
       <div className="relative w-full">
         <button
           type="button"
@@ -207,7 +207,6 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
           disabled={isLoading}
           className="relative overflow-hidden w-full flex items-center justify-center gap-3 px-4 py-3 rounded-2xl border border-white/20 dark:border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-white/[0.02] dark:from-white/[0.08] dark:via-black/35 dark:to-black/50 text-foreground text-sm font-bold backdrop-blur-2xl shadow-[inset_0_1px_2px_rgba(255,255,255,0.4),0_8px_24px_rgba(0,0,0,0.3)] hover:border-white/35 hover:shadow-[inset_0_1px_2.5px_rgba(255,255,255,0.55),0_12px_30px_rgba(0,0,0,0.4)] active:scale-[0.99] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40 disabled:opacity-60 disabled:cursor-not-allowed group cursor-pointer"
         >
-          {/* Top specular glint */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-white/[0.2] to-transparent" />
 
           {isLoading ? (
@@ -217,7 +216,6 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
             </>
           ) : (
             <>
-              {/* Official Google 'G' SVG Logo */}
               <div className="p-1 rounded-lg bg-white/90 shadow-xs flex items-center justify-center">
                 <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                   <path
@@ -243,12 +241,7 @@ export function GoogleSignInButton({ text = "continue_with", className = "" }: G
           )}
         </button>
 
-        {/* Hidden Official Google render container for GSI fallback */}
-        <div
-          ref={googleBtnRef}
-          className="hidden"
-          aria-hidden="true"
-        />
+        <div ref={googleBtnRef} className="hidden" aria-hidden="true" />
       </div>
     </div>
   );

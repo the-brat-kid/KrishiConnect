@@ -9,3 +9,6 @@ from app.models.payment import Payment
 from app.models.expense import Expense
 from app.models.cold_storage import ColdStorageFacility, ColdStorageBooking
 from app.models.soil_health import SoilHealthLab, SoilHealthAppointment
+from app.models.marketplace import BuyerDemand, FarmerHarvestLot, MarketBid
+from app.models.equipment import EquipmentListing, EquipmentBooking
+from app.models.transport import TransportVehicle, TransportBooking

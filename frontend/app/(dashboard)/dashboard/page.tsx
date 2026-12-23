@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CropDetailModal } from "@/components/crops/crop-detail-modal";
 import { FreightDetailModal, FreightCorridorDetail } from "@/components/logistics/freight-detail-modal";
@@ -47,6 +48,7 @@ import {
   Brain,
   Wallet,
   BarChart3,
+  Gavel,
 } from "lucide-react";
 import { TooltipNavbar } from "@/components/ui/tooltip-navbar";
 import { ViewOnMap } from "@/components/ui/view-on-map";
@@ -181,6 +183,7 @@ function CropIcon({
 
 export default function DashboardPage() {
   const { user, businessProfile } = useAuth();
+  const router = useRouter();
   const {
     currentRegionDef,
     selectedState,
@@ -192,6 +195,21 @@ export default function DashboardPage() {
     locationStatus,
     requestLocationAccess,
   } = useLanguage();
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.onboarding_completed === false) {
+      router.replace("/onboarding");
+      return;
+    }
+    const role = (user.role || "").toLowerCase();
+    if (role === "fno_buyer") router.replace("/fno-buyer");
+    else if (role === "equipment_renter") router.replace("/renter");
+    else if (role === "transporter") router.replace("/transporter");
+    else if (role === "cold_storage") router.replace("/cold-storage-operator");
+    else if (role === "soil_lab") router.replace("/soil-labs");
+    else if (role === "industrialist") router.replace("/industrialist");
+  }, [user, router]);
   const displayName = user?.name || user?.full_name || businessProfile?.business_name || "Kisan";
 
   const [localWeather, setLocalWeather] = useState<{
@@ -775,7 +793,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 1b. KrishiAI & Farm Accounting Quick Launch */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           href="/ai"
           className="group relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 via-black/40 to-black/60 backdrop-blur-2xl p-4 hover:border-emerald-400/60 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_10px_28px_rgba(0,0,0,0.35)]"
@@ -835,6 +853,26 @@ export default function DashboardPage() {
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </Link>
+
+        <Link
+          href="/mandi-bids"
+          className="group relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/40 via-black/40 to-black/60 backdrop-blur-2xl p-4 hover:border-violet-400/60 transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_10px_28px_rgba(0,0,0,0.35)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-500/40 flex items-center justify-center text-violet-400 shrink-0 group-hover:scale-105 transition-transform">
+                <Gavel className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">Live Buyer Demands &amp; Bids</p>
+                <p className="text-[11px] text-gray-400">
+                  List Harvest Lots &amp; Bid on F&amp;O RFQs
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-violet-400 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </Link>
       </div>

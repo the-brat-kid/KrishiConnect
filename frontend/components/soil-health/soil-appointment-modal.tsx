@@ -158,13 +158,11 @@ export function SoilAppointmentModal({
       onClose();
     } catch (err: any) {
       console.error("Booking error:", err);
-      // Fallback local persistence if backend network glitch
       toast({
-        title: "Appointment Recorded Locally",
-        description: "Your soil check appointment has been scheduled.",
+        title: "Booking Failed",
+        description: err.response?.data?.detail || "Could not schedule soil check appointment. Please verify details and retry.",
+        variant: "destructive",
       });
-      onAppointmentBooked();
-      onClose();
     } finally {
       setIsLoading(false);
     }

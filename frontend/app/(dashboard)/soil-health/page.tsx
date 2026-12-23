@@ -372,12 +372,13 @@ export default function SoilHealthPage() {
                 className="h-8 px-2.5 rounded-md border border-input bg-background text-xs focus:outline-none"
               >
                 <option value="all">All Districts</option>
-                <option value="Khordha">Khordha</option>
-                <option value="Cuttack">Cuttack</option>
-                <option value="Sambalpur">Sambalpur</option>
-                <option value="Bargarh">Bargarh</option>
-                <option value="Ganjam">Ganjam</option>
-                <option value="Balasore">Balasore</option>
+                {Array.from(new Set(labs.map((l) => l.district).filter(Boolean)))
+                  .sort()
+                  .map((dist) => (
+                    <option key={dist} value={dist}>
+                      {dist}
+                    </option>
+                  ))}
               </select>
             </div>
           )}
@@ -492,6 +493,21 @@ export default function SoilHealthPage() {
                     <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
                       <span className="line-clamp-1">{apt.village_or_area}, {apt.farm_district}</span>
+                    </div>
+                  )}
+
+                  {(apt.ph_result || apt.npk_result || apt.report_summary) && (
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 block">
+                        Soil Lab Diagnostic Report
+                      </span>
+                      <div className="flex flex-wrap gap-3 text-[11px] font-mono text-foreground">
+                        {apt.ph_result && <span>pH: {apt.ph_result}</span>}
+                        {apt.npk_result && <span>NPK: {apt.npk_result}</span>}
+                      </div>
+                      {apt.report_summary && (
+                        <p className="text-muted-foreground leading-relaxed">{apt.report_summary}</p>
+                      )}
                     </div>
                   )}
 

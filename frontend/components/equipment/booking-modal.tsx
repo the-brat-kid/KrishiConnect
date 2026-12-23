@@ -1,31 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  X,
-  CheckCircle2,
-  Calendar,
-  Clock,
-  Phone,
-  MapPin,
-  ShieldCheck,
-  Fuel,
-  UserCheck,
-  ChevronRight,
-  Info,
-} from "lucide-react";
+import { CheckCircle2, MapPin, ShieldCheck } from "lucide-react";
 import { EquipmentItem, PricingUnit, EquipmentBookingPayload } from "@/types/equipment";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/auth-context";
+import api from "@/lib/api";
 
 interface BookingModalProps {
   equipment: EquipmentItem | null;
@@ -40,10 +25,12 @@ export function EquipmentBookingModal({
   onClose,
   onSuccess,
 }: BookingModalProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [pricingUnit, setPricingUnit] = useState<PricingUnit>("hour");
   const [durationUnits, setDurationUnits] = useState<number>(4);
-  const [farmerName, setFarmerName] = useState("");
-  const [farmerPhone, setFarmerPhone] = useState("");
+  const [farmerName, setFarmerName] = useState(user?.full_name || "");
+  const [farmerPhone, setFarmerPhone] = useState(user?.phone || "");
   const [village, setVillage] = useState("");
   const [bookingDate, setBookingDate] = useState(
     new Date(Date.now() + 86400000).toISOString().split("T")[0]
@@ -58,7 +45,6 @@ export function EquipmentBookingModal({
 
   if (!equipment) return null;
 
-  // Sync pricing unit with equipment's primary unit if not set
   const activeRate =
     pricingUnit === "hour"
       ? equipment.pricePerHour || 800
@@ -73,29 +59,44 @@ export function EquipmentBookingModal({
     setIsSubmitting(true);
 
     try {
-      // Simulate booking reservation
-      await new Promise((r) => setTimeout(r, 900));
+      const res = await api.post(`/equipment/${equipment.id}/book`, {
+        farmer_name: farmerName.trim() || user?.full_name || "Farmer",
+        farmer_phone: farmerPhone.replace(/\D/g, "").slice(-10) || user?.phone || "9876543210",
+        village: village.trim(),
+        district: equipment.district,
+        pricing_unit: pricingUnit,
+        duration_units: durationUnits,
+        booking_date: bookingDate,
+        needs_operator: equipment.operatorIncluded || needsOperator,
+        notes: notes.trim() || undefined,
+      });
 
       const bookingPayload: EquipmentBookingPayload = {
         equipmentId: equipment.id,
         equipmentName: equipment.name,
-        farmerName,
-        farmerPhone,
-        village,
+        farmerName: farmerName.trim(),
+        farmerPhone: farmerPhone.trim(),
+        village: village.trim(),
         district: equipment.district,
         pricingUnit,
         durationUnits,
         bookingDate,
         needsOperator: equipment.operatorIncluded || needsOperator,
         notes,
-        totalAmount,
+        totalAmount: res.data?.total_amount ?? totalAmount,
       };
 
-      const bookingId = `KC-EQ-${Date.now().toString().slice(-6)}`;
-      setConfirmedBooking({ id: bookingId, total: totalAmount });
+      setConfirmedBooking({
+        id: res.data?.id || `KC-EQ-${Date.now().toString().slice(-6)}`,
+        total: res.data?.total_amount ?? totalAmount,
+      });
       onSuccess(bookingPayload);
-    } catch (err) {
-      console.error("Booking error:", err);
+    } catch (err: any) {
+      toast({
+        title: "Booking Failed",
+        description: err?.response?.data?.detail || "Could not submit equipment booking.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -108,8 +109,7 @@ export function EquipmentBookingModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-lg bg-[#0D0D0E]/95 dark:bg-[#0D0D0E]/95 backdrop-blur-2xl border border-white/10 text-foreground p-0 overflow-hidden shadow-2xl">
-        {/* Modal Header */}
+      <DialogContent className="max-w-lg bg-[#0D0D0E]/95 backdrop-blur-2xl border border-white/10 text-foreground p-0 overflow-hidden shadow-2xl">
         <div className="p-5 border-b border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -134,16 +134,15 @@ export function EquipmentBookingModal({
         </div>
 
         {confirmedBooking ? (
-          // Success State
           <div className="p-6 text-center space-y-5">
             <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="h-7 w-7" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-white">Rental Reserved</h3>
+              <h3 className="text-base font-bold text-white">Rental Request Submitted</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Booking reference <span className="font-mono text-emerald-400 font-semibold">{confirmedBooking.id}</span>
+                Booking ID <span className="font-mono text-emerald-400 font-semibold">{confirmedBooking.id.slice(0, 12)}</span>
               </p>
             </div>
 
@@ -170,35 +169,12 @@ export function EquipmentBookingModal({
               </div>
             </div>
 
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Hub coordinator will contact {farmerPhone || "your phone"} within 2 hours to confirm dispatch and route coordinates.
-            </p>
-
-            <Button
-              onClick={handleClose}
-              className="w-full h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg"
-            >
+            <Button onClick={handleClose} className="w-full h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg">
               Done
             </Button>
           </div>
         ) : (
-          // Booking Form
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
-            {/* Equipment Quick Specs */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/10">
-                <span className="text-[10px] text-muted-foreground block">Power / Capacity</span>
-                <span className="text-white font-medium">{equipment.powerHp || equipment.capacity || "Standard"}</span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/10">
-                <span className="text-[10px] text-muted-foreground block">Operator Support</span>
-                <span className="text-white font-medium">
-                  {equipment.operatorIncluded ? "Operator Included" : "Machine Only"}
-                </span>
-              </div>
-            </div>
-
-            {/* Pricing Model Selector */}
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Rental Rate Model</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -206,10 +182,10 @@ export function EquipmentBookingModal({
                   <button
                     type="button"
                     onClick={() => setPricingUnit("hour")}
-                    className={`p-2 rounded-lg border text-xs text-center transition-all ${
+                    className={`p-2 rounded-lg border text-xs text-center ${
                       pricingUnit === "hour"
                         ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 font-semibold"
-                        : "border-white/10 bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05]"
+                        : "border-white/10 bg-white/[0.02] text-muted-foreground"
                     }`}
                   >
                     <div className="text-[10px]">Hourly</div>
@@ -220,10 +196,10 @@ export function EquipmentBookingModal({
                   <button
                     type="button"
                     onClick={() => setPricingUnit("acre")}
-                    className={`p-2 rounded-lg border text-xs text-center transition-all ${
+                    className={`p-2 rounded-lg border text-xs text-center ${
                       pricingUnit === "acre"
                         ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 font-semibold"
-                        : "border-white/10 bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05]"
+                        : "border-white/10 bg-white/[0.02] text-muted-foreground"
                     }`}
                   >
                     <div className="text-[10px]">Per Acre</div>
@@ -234,10 +210,10 @@ export function EquipmentBookingModal({
                   <button
                     type="button"
                     onClick={() => setPricingUnit("day")}
-                    className={`p-2 rounded-lg border text-xs text-center transition-all ${
+                    className={`p-2 rounded-lg border text-xs text-center ${
                       pricingUnit === "day"
                         ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 font-semibold"
-                        : "border-white/10 bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05]"
+                        : "border-white/10 bg-white/[0.02] text-muted-foreground"
                     }`}
                   >
                     <div className="text-[10px]">Daily</div>
@@ -247,16 +223,14 @@ export function EquipmentBookingModal({
               </div>
             </div>
 
-            {/* Duration / Quantity & Date */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
-                  {pricingUnit === "hour" ? "Hours Needed" : pricingUnit === "acre" ? "Land Area (Acres)" : "Days Needed"}
+                  {pricingUnit === "hour" ? "Hours Needed" : pricingUnit === "acre" ? "Acres" : "Days"}
                 </Label>
                 <Input
                   type="number"
                   min={1}
-                  max={pricingUnit === "hour" ? 48 : pricingUnit === "acre" ? 200 : 30}
                   value={durationUnits}
                   onChange={(e) => setDurationUnits(Math.max(1, parseInt(e.target.value) || 1))}
                   required
@@ -269,7 +243,6 @@ export function EquipmentBookingModal({
                 <Input
                   type="date"
                   value={bookingDate}
-                  min={new Date().toISOString().split("T")[0]}
                   onChange={(e) => setBookingDate(e.target.value)}
                   required
                   className="bg-white/[0.03] border-white/10 text-xs h-9"
@@ -277,7 +250,6 @@ export function EquipmentBookingModal({
               </div>
             </div>
 
-            {/* Farmer Details */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Farmer Name</Label>
@@ -290,7 +262,6 @@ export function EquipmentBookingModal({
                   className="bg-white/[0.03] border-white/10 text-xs h-9"
                 />
               </div>
-
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Phone Number</Label>
                 <Input
@@ -299,13 +270,11 @@ export function EquipmentBookingModal({
                   value={farmerPhone}
                   onChange={(e) => setFarmerPhone(e.target.value)}
                   required
-                  pattern="[0-9]{10}"
                   className="bg-white/[0.03] border-white/10 text-xs h-9"
                 />
               </div>
             </div>
 
-            {/* Village / Delivery Address */}
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Village / Farm Location</Label>
               <Input
@@ -318,37 +287,23 @@ export function EquipmentBookingModal({
               />
             </div>
 
-            {/* Price Summary Breakdown */}
             <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-xs">
               <div>
                 <span className="text-muted-foreground block text-[11px]">Calculated Cost</span>
                 <span className="text-[11px] text-muted-foreground">
-                  ₹{activeRate} × {durationUnits} {pricingUnit === "hour" ? "hrs" : pricingUnit === "acre" ? "acres" : "days"}
+                  ₹{activeRate} × {durationUnits} {pricingUnit}
                 </span>
               </div>
-              <div className="text-right">
-                <span className="text-base font-bold font-mono text-emerald-400">
-                  ₹{totalAmount.toLocaleString("en-IN")}
-                </span>
-                <span className="block text-[10px] text-muted-foreground">Standard GST inclusive</span>
-              </div>
+              <span className="text-base font-bold font-mono text-emerald-400">
+                ₹{totalAmount.toLocaleString("en-IN")}
+              </span>
             </div>
 
-            {/* Form Actions */}
             <div className="flex items-center gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleClose}
-                className="flex-1 h-10 border-white/10 bg-transparent hover:bg-white/[0.05] text-xs"
-              >
+              <Button type="button" variant="outline" onClick={handleClose} className="flex-1 h-10 border-white/10 bg-transparent text-xs">
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg"
-              >
+              <Button type="submit" disabled={isSubmitting} className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg">
                 {isSubmitting ? "Reserving..." : "Confirm Booking"}
               </Button>
             </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { Calendar, Package, AlertCircle, X } from "lucide-react"
 import { ColdStorageFacility } from "@/types/cold-storage"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import api from "@/lib/api"
+import { useAuth } from "@/lib/auth-context"
+import { useToast } from "@/components/ui/use-toast"
 
 interface BookingModalProps {
   facility: ColdStorageFacility | null
@@ -17,13 +20,22 @@ interface BookingModalProps {
 }
 
 export function BookingModal({ facility, isOpen, onClose, onSuccess }: BookingModalProps) {
+  const { user } = useAuth()
+  const { toast } = useToast()
   const [cropName, setCropName] = useState("")
   const [quantity, setQuantity] = useState<number>(50)
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0])
   const [durationDays, setDurationDays] = useState<number>(30)
-  const [farmerName, setFarmerName] = useState("")
-  const [farmerPhone, setFarmerPhone] = useState("")
+  const [farmerName, setFarmerName] = useState(user?.full_name || "")
+  const [farmerPhone, setFarmerPhone] = useState(user?.phone || "")
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (user) {
+      setFarmerName((prev) => prev || user.full_name || "")
+      setFarmerPhone((prev) => prev || user.phone || "")
+    }
+  }, [user])
 
   if (!facility) return null
 
@@ -31,15 +43,29 @@ export function BookingModal({ facility, isOpen, onClose, onSuccess }: BookingMo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const chosenCrop = cropName || facility.suitable_crops[0] || "Potato"
     setIsSubmitting(true)
 
     try {
-      // Simulate booking confirmation / API call
-      await new Promise((r) => setTimeout(r, 1200))
+      const startIso = new Date(startDate).toISOString()
+      const endIso = new Date(new Date(startDate).getTime() + durationDays * 86400000).toISOString()
+      await api.post(`/cold-storage/facilities/${facility.id}/book`, {
+        facility_id: facility.id,
+        crop_name: chosenCrop,
+        quantity_quintals: quantity,
+        start_date: startIso,
+        end_date: endIso,
+        farmer_name: farmerName.trim() || user?.full_name || "Farmer",
+        farmer_phone: farmerPhone.replace(/\D/g, "").slice(-10) || user?.phone || "9876543210",
+      })
       onSuccess()
       onClose()
-    } catch (err) {
-      console.error("Booking error:", err)
+    } catch (err: any) {
+      toast({
+        title: "Booking Failed",
+        description: err.response?.data?.detail || "Could not submit chamber booking.",
+        variant: "destructive",
+      })
     } finally {
       setIsSubmitting(false)
     }
