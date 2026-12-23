@@ -138,9 +138,45 @@ const COMMODITY_CONFIG = [
   { id: "cauliflower", slug: "cauliflower", name: "Cauliflower", color: "#65a30d", image: "/crops/cauliflower.jpg" },
 ];
 
+const BACKEND_INTERNAL_URL =
+  process.env.BACKEND_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000";
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const forceRefresh = searchParams.get("refresh") === "true";
+  const stateParam = searchParams.get("state")?.trim();
+  const stateSlug =
+    stateParam &&
+    !["all", "all india", "pan-india", "india"].includes(stateParam.toLowerCase())
+      ? stateParam.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+      : "";
+
+  // 1. Try FastAPI open-source history aggregator first
+  try {
+    const params = new URLSearchParams({ days: "7" });
+    if (stateParam) params.set("state", stateParam);
+    if (forceRefresh) params.set("refresh", "true");
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 12000);
+    const beRes = await fetch(
+      `${BACKEND_INTERNAL_URL}/api/v1/crop-rates/history?${params.toString()}`,
+      { signal: controller.signal, cache: "no-store" }
+    );
+    clearTimeout(t);
+    if (beRes.ok) {
+      const beJson = await beRes.json();
+      if (beJson?.success && Array.isArray(beJson.items) && beJson.items.length >= 3) {
+        return NextResponse.json({
+          ...beJson,
+          sourceUrl: beJson.source_url || "/rate-trends",
+        });
+      }
+    }
+  } catch {
+    // Fall through to direct open-source fetch
+  }
 
   try {
     let allDates: string[] = [];
@@ -148,7 +184,10 @@ export async function GET(request: Request) {
 
     const fetchPromises = COMMODITY_CONFIG.map(async (cfg) => {
       try {
-        const res = await fetch(`https://acrop.app/prices/${cfg.slug}/odisha`, {
+        const targetUrl = stateSlug
+          ? `https://acrop.app/prices/${cfg.slug}/${stateSlug}`
+          : `https://acrop.app/prices/${cfg.slug}`;
+        const res = await fetch(targetUrl, {
           headers: {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)",
           },

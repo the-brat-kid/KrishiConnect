@@ -34,11 +34,18 @@ interface SidebarProps {
   onNavigate?: () => void;
 }
 
-const getMenuGroups = (t: (key: string) => string) => [
+interface SidebarRoute {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}
+
+const getMenuGroups = (t: (key: string) => string): { title: string; routes: SidebarRoute[] }[] => [
   {
     title: t("nav.mandiIntelligence"),
     routes: [
-      { href: "/ai", label: t("nav.aiHub") || "KrishiAI Hub", icon: Brain, badge: "AI" },
+      { href: "/ai", label: t("nav.aiHub"), icon: Brain },
       { href: "/crop-rates", label: t("nav.dailyCropRates"), icon: TrendingUp, badge: t("common.live") },
       { href: "/rate-trends", label: t("nav.rateTrends"), icon: LineChart },
       { href: "/transportation", label: t("nav.transportation"), icon: Truck },
@@ -49,13 +56,13 @@ const getMenuGroups = (t: (key: string) => string) => [
     title: t("nav.farmOperations"),
     routes: [
       { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
-      { href: "/expenses", label: t("nav.expenses") || "Farm Expenses", icon: Wallet, badge: t("common.new") },
-      { href: "/reports", label: t("nav.reports") || "P&L & GST Reports", icon: BarChart3, badge: t("common.new") },
-      { href: "/soil-health", label: t("nav.soilHealth"), icon: FlaskConical, badge: t("common.new") },
-      { href: "/equipment", label: t("nav.equipment") || "Farm Equipment", icon: Tractor, badge: t("common.new") },
-      { href: "/fertilizer", label: t("nav.fertilizer"), icon: Sparkles, badge: t("common.new") },
-      { href: "/cold-storage", label: t("nav.coldStorage"), icon: Warehouse, badge: t("common.new") },
-      { href: "/crop-planner", label: t("nav.cropPlanner"), icon: Sprout, badge: t("common.new") },
+      { href: "/expenses", label: t("nav.expenses"), icon: Wallet },
+      { href: "/reports", label: t("nav.reports"), icon: BarChart3 },
+      { href: "/soil-health", label: t("nav.soilHealth"), icon: FlaskConical },
+      { href: "/equipment", label: t("nav.equipment"), icon: Tractor },
+      { href: "/fertilizer", label: t("nav.fertilizer"), icon: Sparkles },
+      { href: "/cold-storage", label: t("nav.coldStorage"), icon: Warehouse },
+      { href: "/crop-planner", label: t("nav.cropPlanner"), icon: Sprout },
       { href: "/weather", label: t("nav.weather"), icon: CloudSun, badge: t("common.live") },
       { href: "/products", label: t("nav.products"), icon: Package },
       { href: "/invoices", label: t("nav.invoices"), icon: FileText },
@@ -111,7 +118,7 @@ export function Sidebar({ isMobile = false, onNavigate }: SidebarProps) {
               KrishiConnect
             </span>
             <span className="text-[10px] font-semibold text-[#8E8D8A] mt-0.5 tracking-tight">
-              {currentRegionDef.name} Mandi OS
+              {currentRegionDef.name} Mandi
             </span>
           </div>
         </Link>

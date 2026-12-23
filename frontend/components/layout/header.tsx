@@ -77,9 +77,9 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
   const quickNavItems: TooltipItem[] = [
     {
       icon: <Brain className="h-full w-full text-emerald-400" />,
-      label: t("nav.aiHub") || "KrishiAI Hub",
-      labelHasKeyword: ["A"],
-      hasBadge: true,
+      label: t("nav.aiHub"),
+      labelHasKeyword: ["C"],
+      hasBadge: false,
       href: "/ai",
     },
     {
@@ -163,7 +163,7 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
           title="Quick jump to any module (Ctrl+K)"
         >
           <Search className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden xl:inline">Search...</span>
+          <span className="hidden xl:inline">{t("common.search")}</span>
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/50 border border-white/15 text-gray-300">
             ⌘K
           </kbd>
@@ -327,11 +327,10 @@ export function Header({ onToggleSidebar, isSidebarOpen }: HeaderProps) {
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground group-hover:text-white transition-colors flex items-center gap-1.5">
-                        <span>KYC &amp; Identity Verification</span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">LIVE</span>
+                        <span>KYC Verification</span>
                       </div>
                       <div className="text-[11px] text-muted-foreground truncate">
-                        Offline Aadhaar Secure QR &amp; APMC status
+                        Aadhaar QR &amp; mandi registration
                       </div>
                     </div>
                   </div>

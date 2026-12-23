@@ -31,22 +31,37 @@ import {
 
 const INDIAN_STATES = [
   "All India",
-  "Maharashtra",
-  "Punjab",
-  "Haryana",
-  "Gujarat",
-  "Uttar Pradesh",
-  "Madhya Pradesh",
-  "Karnataka",
+  "Andaman and Nicobar",
   "Andhra Pradesh",
-  "Telangana",
-  "West Bengal",
-  "Rajasthan",
+  "Arunachal Pradesh",
+  "Assam",
   "Bihar",
-  "Odisha",
+  "Chhattisgarh",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
   "Himachal Pradesh",
-  "Tamil Nadu",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
   "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ];
 
 export default function DailyCropRatesPage() {
@@ -122,7 +137,9 @@ export default function DailyCropRatesPage() {
           (item.category && item.category.toLowerCase() === selectedCategory.toLowerCase());
         const matchesState =
           selectedState === "All India" ||
-          (item.state && item.state.toLowerCase().includes(selectedState.toLowerCase()));
+          (item.state &&
+            (item.state.toLowerCase().includes(selectedState.toLowerCase()) ||
+              selectedState.toLowerCase().includes(item.state.toLowerCase())));
         return matchesSearch && matchesCategory && matchesState;
       })
       .sort((a, b) => {

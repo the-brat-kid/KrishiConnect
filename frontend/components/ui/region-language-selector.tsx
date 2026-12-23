@@ -222,7 +222,8 @@ export function RegionLanguageSelector({
               return (
                 <DropdownMenuItem
                   key={reg.id}
-                  onSelect={() => {
+                  onSelect={(e) => {
+                    e.preventDefault();
                     if (reg.id === "all_india") {
                       setRegion("all_india");
                     } else {
@@ -239,14 +240,6 @@ export function RegionLanguageSelector({
                       setRegionAndPlace(st);
                     }
                     setIsOpen(false);
-                  }}
-                  onPointerDown={() => {
-                    if (reg.id === "all_india") {
-                      setRegion("all_india");
-                    } else {
-                      const st = regionIdToState(reg.id);
-                      setRegionAndPlace(st);
-                    }
                   }}
                   className={cn(
                     "flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer text-xs sm:text-sm font-semibold transition-all duration-150",
@@ -281,10 +274,6 @@ export function RegionLanguageSelector({
                   <button
                     key={langCode}
                     type="button"
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      setLanguage(langCode);
-                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       setLanguage(langCode);

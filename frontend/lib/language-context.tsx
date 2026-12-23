@@ -260,11 +260,11 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.regionNotice": "Mandi rates, soil metrics, and APMC clusters will be tailored for {region}.",
 
     // Navigation & Sidebar
-    "nav.mandiIntelligence": "Mandi Intelligence",
+    "nav.mandiIntelligence": "Mandi & Market",
     "nav.farmOperations": "Farm Operations",
     "nav.supportLegal": "Support & Legal",
     "nav.dailyCropRates": "Daily Crop Rates",
-    "nav.notifications": "Agri Alerts & Notifications",
+    "nav.notifications": "Alerts & Notifications",
     "nav.rateTrends": "7-Day Rate Trends",
     "nav.transportation": "Transportation & Freight",
     "nav.buyers": "Crop Buyers Directory",
@@ -275,11 +275,11 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.equipment": "Farm Equipment & Machinery",
     "nav.cropPlanner": "Season Crop Planner",
     "nav.weather": "Farm Weather & Rain",
-    "nav.products": "Crops & Produce Inventory",
+    "nav.products": "Crops & Produce Stock",
     "nav.invoices": "Invoices & GST Billing",
-    "nav.aiHub": "KrishiAI Command Hub",
-    "nav.expenses": "Farm Expense Ledger",
-    "nav.reports": "Financial & GST Reports",
+    "nav.aiHub": "Crop Doctor & Schemes",
+    "nav.expenses": "Farm Expenses",
+    "nav.reports": "Profit & GST Reports",
     "nav.settings": "Settings",
     "nav.contact": "Contact & WhatsApp",
     "nav.copyright": "Copyright Policy",
@@ -294,6 +294,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "Region",
     "common.language": "Language",
     "common.activeRegion": "Active State",
+    "common.search": "Search...",
   },
 
   or: {
@@ -329,7 +330,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.regionNotice": "ମଣ୍ଡି ଦର, ମୃତ୍ତିକା ବିବରଣୀ ଏବଂ APMC ତଥ୍ୟ {region} ପାଇଁ ପ୍ରଦର୍ଶିତ ହେବ।",
 
     // Navigation
-    "nav.mandiIntelligence": "ମଣ୍ଡି ସୂଚନା",
+    "nav.mandiIntelligence": "ମଣ୍ଡି ଓ ବଜାର",
     "nav.farmOperations": "ଚାଷ କାର୍ଯ୍ୟ",
     "nav.supportLegal": "ସହାୟତା ଓ ଆଇନ",
     "nav.dailyCropRates": "ଦୈନିକ ମଣ୍ଡି ଫସଲ ଦର",
@@ -346,8 +347,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "ପାଣିପାଗ ଓ ବର୍ଷା ସୂଚନା",
     "nav.products": "ଫସଲ ଗଚ୍ଛିତ ତାଲିକା",
     "nav.invoices": "ବିଲ୍ ଓ GST ଇନଭଏସ୍",
-    "nav.aiHub": "କୃଷି AI ହବ୍",
-    "nav.expenses": "ଚାଷ ଖର୍ଚ୍ଚ ଖାତା",
+    "nav.aiHub": "ଫସଲ ଡାକ୍ତର ଓ ଯୋଜନା",
+    "nav.expenses": "ଚାଷ ଖର୍ଚ୍ଚ",
     "nav.reports": "ଲାଭ-କ୍ଷତି ଓ GST ରିପୋର୍ଟ",
     "nav.settings": "ସେଟିଂସ୍",
     "nav.contact": "ଯୋଗାଯୋଗ ଓ ହ୍ୱାଟ୍ସଆପ୍",
@@ -362,6 +363,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "ଅଞ୍ଚଳ",
     "common.language": "ଭାଷା",
     "common.activeRegion": "ସକ୍ରିୟ ରାଜ୍ୟ",
+    "common.search": "ଖୋଜନ୍ତୁ...",
   },
 
   hi: {
@@ -397,13 +399,13 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.regionNotice": "मंडी भाव, मिट्टी की स्थिति और APMC डेटा {region} के अनुसार अनुकूलित होंगे।",
 
     // Navigation
-    "nav.mandiIntelligence": "मंडी इंटेलिजेंस",
+    "nav.mandiIntelligence": "मंडी और बाज़ार",
     "nav.farmOperations": "फार्म संचालन",
     "nav.supportLegal": "सहायता और नियम",
     "nav.dailyCropRates": "दैनिक फसल मंडी भाव",
     "nav.notifications": "कृषि अलर्ट और सूचनाएं",
     "nav.rateTrends": "7 दिवसीय भाव रुझान",
-    "nav.transportation": "परिवहन और लॉजिस्टिक्स",
+    "nav.transportation": "परिवहन और मालभाड़ा",
     "nav.buyers": "फसल खरीदार सूची",
     "nav.dashboard": "किसान डैशबोर्ड",
     "nav.soilHealth": "मिट्टी स्वास्थ्य जांच",
@@ -414,8 +416,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "मौसम और वर्षा पूर्वानुमान",
     "nav.products": "फसल और उपज स्टॉक",
     "nav.invoices": "बिल और GST चालान",
-    "nav.aiHub": "कृषि AI कमांड हब",
-    "nav.expenses": "खेत खर्च खाता",
+    "nav.aiHub": "फसल डॉक्टर और योजनाएं",
+    "nav.expenses": "खेत खर्च",
     "nav.reports": "लाभ-हानि व GST रिपोर्ट",
     "nav.settings": "सेटिंग्स",
     "nav.contact": "संपर्क करें व WhatsApp",
@@ -430,6 +432,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "क्षेत्र",
     "common.language": "भाषा",
     "common.activeRegion": "सक्रिय राज्य",
+    "common.search": "खोजें...",
   },
 
   mr: {
@@ -464,13 +467,13 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "नवीन नोंदणी करा",
     "login.regionNotice": "बाजारभाव, माती परीक्षण आणि APMC डेटा {region} प्रमाणे दिसेल.",
 
-    "nav.mandiIntelligence": "बाजार माहिती",
+    "nav.mandiIntelligence": "बाजार व दर",
     "nav.farmOperations": "शेती कामकाज",
     "nav.supportLegal": "मदत व नियम",
     "nav.dailyCropRates": "दैनिक बाजार भाव",
     "nav.notifications": "शेती अलर्ट आणि सूचना",
     "nav.rateTrends": "७ दिवसांचे दर ट्रेंड",
-    "nav.transportation": "वाहतूक व वाहतूक व्यवस्था",
+    "nav.transportation": "वाहतूक व्यवस्था",
     "nav.buyers": "शेतमाल खरेदीदार",
     "nav.dashboard": "शेतकरी डॅशबोर्ड",
     "nav.soilHealth": "मृदा आरोग्य तपासणी",
@@ -481,6 +484,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "हवामान व पाऊस अंदाज",
     "nav.products": "शेतमाल साठा",
     "nav.invoices": "बिले व GST पावती",
+    "nav.aiHub": "पीक डॉक्टर व योजना",
+    "nav.expenses": "शेती खर्च",
+    "nav.reports": "नफा-तोटा व GST अहवाल",
     "nav.settings": "सेटिंग्ज",
     "nav.contact": "संपर्क व WhatsApp",
     "nav.copyright": "कॉपीराइट धोरण",
@@ -494,6 +500,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "विभाग",
     "common.language": "भाषा",
     "common.activeRegion": "सक्रिय राज्य",
+    "common.search": "शोधा...",
   },
 
   pa: {
@@ -528,7 +535,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "ਨਵਾਂ ਕਾਰੋਬਾਰ ਦਰਜ ਕਰੋ",
     "login.regionNotice": "ਮੰਡੀ ਰੇਟ, ਮਿੱਟੀ ਪਰਖ ਅਤੇ APMC ਡੇਟਾ {region} ਅਨੁਸਾਰ ਦਿਖਾਇਆ ਜਾਵੇਗਾ।",
 
-    "nav.mandiIntelligence": "ਮੰਡੀ ਜਾਣਕਾਰੀ",
+    "nav.mandiIntelligence": "ਮੰਡੀ ਅਤੇ ਬਾਜ਼ਾਰ",
     "nav.farmOperations": "ਖੇਤੀ ਕੰਮਕਾਜ",
     "nav.supportLegal": "ਮਦਦ ਅਤੇ ਨਿਯਮ",
     "nav.dailyCropRates": "ਰੋਜ਼ਾਨਾ ਮੰਡੀ ਭਾਅ",
@@ -545,6 +552,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "ਮੌਸਮ ਅਤੇ ਮੀਂਹ ਜਾਣਕਾਰੀ",
     "nav.products": "ਫਸਲ ਸਟਾਕ",
     "nav.invoices": "ਬਿੱਲ ਅਤੇ GST ਚਲਾਨ",
+    "nav.aiHub": "ਫਸਲ ਡਾਕਟਰ ਅਤੇ ਯੋਜਨਾਵਾਂ",
+    "nav.expenses": "ਖੇਤੀ ਖਰਚੇ",
+    "nav.reports": "ਲਾਭ-ਹਾਨੀ ਅਤੇ GST ਰਿਪੋਰਟ",
     "nav.settings": "ਸੈਟਿੰਗਾਂ",
     "nav.contact": "ਸੰਪਰਕ ਕਰੋ ਅਤੇ WhatsApp",
     "nav.copyright": "ਕਾਪੀਰਾਈਟ ਨੀਤੀ",
@@ -558,6 +568,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "ਖੇਤਰ",
     "common.language": "ਭਾਸ਼ਾ",
     "common.activeRegion": "ਸਰਗਰਮ ਸੂਬਾ",
+    "common.search": "ਖੋਜੋ...",
   },
 
   gu: {
@@ -592,13 +603,13 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "નવી નોંધણી કરો",
     "login.regionNotice": "મંડી ભાવો, જમીન પરીક્ષણ અને APMC ડેટા {region} મુજબ દેખાશે.",
 
-    "nav.mandiIntelligence": "મંડી માહિતી",
+    "nav.mandiIntelligence": "મંડી અને બજાર",
     "nav.farmOperations": "ખેતી કામગીરી",
     "nav.supportLegal": "મદદ અને નિયમો",
     "nav.dailyCropRates": "દૈનિક મંડી પાક ભાવ",
     "nav.notifications": "કૃષિ ચેતવણી અને સૂચનાઓ",
     "nav.rateTrends": "૭ દિવસના ભાવ પ્રવાહો",
-    "nav.transportation": "પરિવહન અને લોજિસ્ટિક્સ",
+    "nav.transportation": "પરિવહન અને માલભાડું",
     "nav.buyers": "પાક ખરીદદાર યાદી",
     "nav.dashboard": "ખેડૂત ડેશબોર્ડ",
     "nav.soilHealth": "જમીન આરોગ્ય ચકાસણી",
@@ -609,6 +620,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "હવામાન અને વરસાદ",
     "nav.products": "પાક ઉત્પાદન સ્ટોક",
     "nav.invoices": "બિલ અને GST ઇન્વૉઇસ",
+    "nav.aiHub": "પાક ડૉક્ટર અને યોજનાઓ",
+    "nav.expenses": "ખેતી ખર્ચ",
+    "nav.reports": "નફો-નુકસાન અને GST રિપોર્ટ",
     "nav.settings": "સેટિંગ્સ",
     "nav.contact": "સંપર્ક કરો અને WhatsApp",
     "nav.copyright": "કોપીરાઇટ નીતિ",
@@ -622,6 +636,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "વિસ્તાર",
     "common.language": "ભાષા",
     "common.activeRegion": "સક્રિય રાજ્ય",
+    "common.search": "શોધો...",
   },
 
   kn: {
@@ -656,7 +671,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "ಹೊಸ ನೋಂದಣಿ ಮಾಡಿ",
     "login.regionNotice": "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು, ಮಣ್ಣಿನ ಮಾಹಿತಿ ಮತ್ತು APMC ಡೇಟಾ {region} ಪ್ರಕಾರ ಲಭ್ಯವಿರುತ್ತದೆ.",
 
-    "nav.mandiIntelligence": "ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ",
+    "nav.mandiIntelligence": "ಮಾರುಕಟ್ಟೆ ಮತ್ತು ದರಗಳು",
     "nav.farmOperations": "ಕೃಷಿ ಚಟುವಟಿಕೆಗಳು",
     "nav.supportLegal": "ಬೆಂಬಲ ಮತ್ತು ನಿಯಮಗಳು",
     "nav.dailyCropRates": "ದೈನಂದಿನ ಬೆಳೆ ಮಾರುಕಟ್ಟೆ ದರ",
@@ -673,6 +688,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "ಹವಾಮಾನ ಮತ್ತು ಮಳೆ ಮುನ್ಸೂಚನೆ",
     "nav.products": "ಬೆಳೆಗಳ ದಾಸ್ತಾನು",
     "nav.invoices": "ಬಿಲ್ ಮತ್ತು GST ಇನ್ವಾಯ್ಸ್",
+    "nav.aiHub": "ಬೆಳೆ ವೈದ್ಯರು ಮತ್ತು ಯೋಜನೆಗಳು",
+    "nav.expenses": "ಕೃಷಿ ವೆಚ್ಚಗಳು",
+    "nav.reports": "ಲಾಭ-ನಷ್ಟ ಮತ್ತು GST ವರದಿ",
     "nav.settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     "nav.contact": "ಸಂಪರ್ಕಿಸಿ ಮತ್ತು WhatsApp",
     "nav.copyright": "ಕೃತಿಸ್ವಾಮ್ಯ ನೀತಿ",
@@ -686,6 +704,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "ಪ್ರದೇಶ",
     "common.language": "ಭಾಷೆ",
     "common.activeRegion": "ಸಕ್ರಿಯ ರಾಜ್ಯ",
+    "common.search": "ಹುಡುಕಿ...",
   },
 
   ta: {
@@ -720,7 +739,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "புதிய பதிவு செய்யவும்",
     "login.regionNotice": "மண்டி விலைகள் மற்றும் APMC விவரங்கள் {region} சார்ந்து காட்டப்படும்.",
 
-    "nav.mandiIntelligence": "மண்டி நுண்ணறிவு",
+    "nav.mandiIntelligence": "சந்தை மற்றும் விலைகள்",
     "nav.farmOperations": "பண்ணை செயல்பாடுகள்",
     "nav.supportLegal": "உதவி மற்றும் கொள்கை",
     "nav.dailyCropRates": "தினசரி பயிர் சந்தை விலை",
@@ -737,6 +756,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "வானிலை மற்றும் மழை முன்னறிவிப்பு",
     "nav.products": "பயிர் இருப்பு விவரம்",
     "nav.invoices": "பில் மற்றும் GST ரசீது",
+    "nav.aiHub": "பயிர் மருத்துவர் & திட்டங்கள்",
+    "nav.expenses": "பண்ணை செலவுகள்",
+    "nav.reports": "லாப-நஷ்ட & GST அறிக்கை",
     "nav.settings": "அமைப்புகள்",
     "nav.contact": "தொடர்பு கொள்ள & WhatsApp",
     "nav.copyright": "பதிப்புரிமை கொள்கை",
@@ -750,6 +772,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "பகுதி",
     "common.language": "மொழி",
     "common.activeRegion": "செயலில் உள்ள மாநிலம்",
+    "common.search": "தேடு...",
   },
 
   te: {
@@ -784,7 +807,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "కొత్త ఖాతా నమోదు చేసుకోండి",
     "login.regionNotice": "మండి ధరలు మరియు APMC సమాచారం {region} ప్రకారం అందుబాటులో ఉంటాయి.",
 
-    "nav.mandiIntelligence": "మండి సమాచారం",
+    "nav.mandiIntelligence": "మండి & మార్కెట్",
     "nav.farmOperations": "వ్యవసాయ కార్యకలాపాలు",
     "nav.supportLegal": "మద్దతు & నిబంధనలు",
     "nav.dailyCropRates": "రోజువారీ పంట మార్కెట్ ధరలు",
@@ -801,6 +824,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "వాతావరణం & వర్ష సూచన",
     "nav.products": "పంటల నిల్వ జాబితా",
     "nav.invoices": "బిల్లులు & GST ఇన్వాయిస్‌లు",
+    "nav.aiHub": "పంట డాక్టర్ & పథకాలు",
+    "nav.expenses": "వ్యవసాయ ఖర్చులు",
+    "nav.reports": "లాభ-నష్ట & GST నివేదికలు",
     "nav.settings": "సెట్టింగ్‌లు",
     "nav.contact": "సంప్రదించండి & WhatsApp",
     "nav.copyright": "కాపీరైట్ విధానం",
@@ -814,6 +840,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "ప్రాంతం",
     "common.language": "భాష",
     "common.activeRegion": "క్రియాశీల రాష్ట్రం",
+    "common.search": "వెతకండి...",
   },
 
   bn: {
@@ -848,7 +875,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "নতুন রেজিস্ট্রেশন করুন",
     "login.regionNotice": "মান্ডি দর এবং APMC তথ্য {region} অনুযায়ী দেখানো হবে।",
 
-    "nav.mandiIntelligence": "মান্ডি তথ্য",
+    "nav.mandiIntelligence": "মান্ডি ও বাজার",
     "nav.farmOperations": "খামার পরিচালনা",
     "nav.supportLegal": "সহায়তা ও নীতি",
     "nav.dailyCropRates": "দৈনিক ফসলের মান্ডি দর",
@@ -865,6 +892,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "আবহাওয়া ও বৃষ্টির পূর্বাভাস",
     "nav.products": "ফসলের স্টক তালিকা",
     "nav.invoices": "বিল ও GST চালান",
+    "nav.aiHub": "ফসল ডাক্তার ও প্রকল্প",
+    "nav.expenses": "খামার খরচ",
+    "nav.reports": "লাভ-ক্ষতি ও GST রিপোর্ট",
     "nav.settings": "সেটিংস",
     "nav.contact": "যোগাযোগ ও WhatsApp",
     "nav.copyright": "কপিরাইট নীতি",
@@ -878,6 +908,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "অঞ্চল",
     "common.language": "ভাষা",
     "common.activeRegion": "সক্রিয় রাজ্য",
+    "common.search": "খুঁজুন...",
   },
 
   ml: {
@@ -912,7 +943,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "login.registerNow": "പുതിയ അക്കൗണ്ട് തുറക്കുക",
     "login.regionNotice": "വിപണി നിരക്കുകളും APMC വിവരങ്ങളും {region} അനുസരിച്ച് ക്രമീകരിക്കും.",
 
-    "nav.mandiIntelligence": "വിപണി വിവരങ്ങൾ",
+    "nav.mandiIntelligence": "വിപണിയും നിരക്കും",
     "nav.farmOperations": "കൃഷി പ്രവർത്തനങ്ങൾ",
     "nav.supportLegal": "സഹായവും നിയമങ്ങളും",
     "nav.dailyCropRates": "ദിവസേനയുള്ള വിള നിരക്കുകൾ",
@@ -929,6 +960,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "nav.weather": "കാലാവസ്ഥയും മഴയും",
     "nav.products": "വിളകളുടെ സ്റ്റോക്ക് വിവരങ്ങൾ",
     "nav.invoices": "ബില്ലുകളും GST ഇൻവോയ്സും",
+    "nav.aiHub": "വിള ഡോക്ടർ & പദ്ധതികൾ",
+    "nav.expenses": "കൃഷി ചെലവുകൾ",
+    "nav.reports": "ലാഭ-നഷ്ട & GST റിപ്പോർട്ടുകൾ",
     "nav.settings": "ക്രമീകരണങ്ങൾ",
     "nav.contact": "ബന്ധപ്പെടുക & WhatsApp",
     "nav.copyright": "പകർപ്പവകാശ നയം",
@@ -942,6 +976,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "common.region": "പ്രദേശം",
     "common.language": "ഭാഷ",
     "common.activeRegion": "സജീവ സംസ്ഥാനം",
+    "common.search": "തിരയുക...",
   },
 };
 
@@ -994,8 +1029,12 @@ const STORAGE_KEY_GPS = "krishi_user_gps_v1";
 const STORAGE_KEY_GPS_DISMISSED = "krishi_user_gps_dismissed";
 const GPS_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // Auto-refresh live GPS every 5 minutes
 
-// In-memory registry of original DOM text to allow clean reversal
+// In-memory registry of original DOM text & attributes to allow clean reversal and dynamic React updates
 const originalTextMap = new WeakMap<Node, string>();
+const lastTranslatedMap = new WeakMap<Node, string>();
+const originalAttrMap = new WeakMap<Element, Record<string, string>>();
+const lastTranslatedAttrMap = new WeakMap<Element, Record<string, string>>();
+let isApplyingDomTranslation = false;
 
 /**
  * Universal phrase translations mapped directly to common phrases across KrishiConnect.
@@ -1297,6 +1336,41 @@ export const PHRASE_DICTIONARY: Record<LanguageCode, Record<string, string>> = {
   },
 };
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function translateTextWithDict(
+  source: string,
+  dict: Record<string, string>,
+  phrases: string[]
+): string {
+  if (!source || phrases.length === 0) return source;
+
+  // Fast exact trimmed match preserving surrounding whitespace
+  const trimmed = source.trim();
+  if (trimmed && dict[trimmed]) {
+    const leading = source.slice(0, source.indexOf(trimmed));
+    const trailing = source.slice(source.indexOf(trimmed) + trimmed.length);
+    return `${leading}${dict[trimmed]}${trailing}`;
+  }
+
+  let replaced = source;
+  for (const phrase of phrases) {
+    if (!replaced.includes(phrase)) continue;
+    // Use word boundaries when phrase starts/ends with ASCII word chars to avoid corrupting substrings
+    const startsWord = /^[A-Za-z0-9]/.test(phrase);
+    const endsWord = /[A-Za-z0-9]$/.test(phrase);
+    if (startsWord || endsWord) {
+      const pattern = `${startsWord ? "\\b" : ""}${escapeRegExp(phrase)}${endsWord ? "\\b" : ""}`;
+      replaced = replaced.replace(new RegExp(pattern, "g"), dict[phrase]);
+    } else {
+      replaced = replaced.split(phrase).join(dict[phrase]);
+    }
+  }
+  return replaced;
+}
+
 /**
  * Native, zero-dependency client-side DOM translation.
  * Translates visible phrases in the DOM in real-time with zero external scripts,
@@ -1304,83 +1378,145 @@ export const PHRASE_DICTIONARY: Record<LanguageCode, Record<string, string>> = {
  */
 export function applyNativeSiteTranslation(targetLang: LanguageCode) {
   if (typeof window === "undefined" || !document.body) return;
+  if (isApplyingDomTranslation) return;
+  isApplyingDomTranslation = true;
 
-  // 1. Immediately clean up and destroy any rogue Google Translate artifacts/iframes
   try {
-    const rogue = document.querySelectorAll(
-      'iframe[class*="goog"], iframe[name*="goog"], .goog-te-banner-frame, #google_translate_element, .skiptranslate, #goog-gt-tt, .goog-te-balloon-frame'
-    );
-    rogue.forEach((el) => el.remove());
-    document.body.style.top = "0px";
-    document.body.classList.remove("translated-ltr", "translated-rtl");
+    // 1. Immediately clean up and destroy any rogue Google Translate artifacts/iframes
+    try {
+      const rogue = document.querySelectorAll(
+        'iframe[class*="goog"], iframe[name*="goog"], .goog-te-banner-frame, #google_translate_element, .skiptranslate, #goog-gt-tt, .goog-te-balloon-frame'
+      );
+      rogue.forEach((el) => el.remove());
+      document.body.style.top = "0px";
+      document.body.classList.remove("translated-ltr", "translated-rtl");
 
-    // Clear legacy googtrans cookies
-    const host = window.location.hostname;
-    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=${host}; path=/;`;
-    if (host !== "localhost" && !host.startsWith("127.")) {
-      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=.${host}; path=/;`;
-    }
-  } catch (e) {}
-
-  // 2. Prepare dictionary replacements
-  const dict = PHRASE_DICTIONARY[targetLang] || {};
-  const phrases = Object.keys(dict).sort((a, b) => b.length - a.length);
-
-  // 3. Walk all text nodes in the DOM
-  const walker = document.createTreeWalker(
-    document.body,
-    NodeFilter.SHOW_TEXT,
-    {
-      acceptNode(node) {
-        const parent = node.parentElement;
-        if (!parent) return NodeFilter.FILTER_REJECT;
-        const tag = parent.tagName.toLowerCase();
-        if (
-          tag === "script" ||
-          tag === "style" ||
-          tag === "code" ||
-          tag === "pre" ||
-          tag === "textarea" ||
-          tag === "input" ||
-          parent.isContentEditable
-        ) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      },
-    }
-  );
-
-  let currentNode: Node | null = walker.nextNode();
-  while (currentNode) {
-    // Record original text on first visit
-    if (!originalTextMap.has(currentNode)) {
-      originalTextMap.set(currentNode, currentNode.nodeValue || "");
-    }
-
-    const original = originalTextMap.get(currentNode) || "";
-
-    if (targetLang === "en") {
-      // Revert cleanly to original English text
-      if (currentNode.nodeValue !== original) {
-        currentNode.nodeValue = original;
+      // Clear legacy googtrans cookies
+      const host = window.location.hostname;
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=${host}; path=/;`;
+      if (host !== "localhost" && !host.startsWith("127.")) {
+        document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=.${host}; path=/;`;
       }
-    } else {
-      let replaced = original;
-      if (phrases.length > 0) {
-        for (const phrase of phrases) {
-          if (replaced.includes(phrase)) {
-            replaced = replaced.split(phrase).join(dict[phrase]);
+    } catch (e) {}
+
+    // 2. Prepare dictionary replacements
+    const dict = PHRASE_DICTIONARY[targetLang] || {};
+    const phrases = Object.keys(dict).sort((a, b) => b.length - a.length);
+
+    // 3. Walk all text nodes in the DOM
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const tag = parent.tagName.toLowerCase();
+          if (
+            tag === "script" ||
+            tag === "style" ||
+            tag === "code" ||
+            tag === "pre" ||
+            tag === "textarea" ||
+            tag === "input" ||
+            parent.isContentEditable ||
+            parent.closest("[data-no-translate='true']")
+          ) {
+            return NodeFilter.FILTER_REJECT;
           }
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      }
+    );
+
+    let currentNode: Node | null = walker.nextNode();
+    while (currentNode) {
+      const currentVal = currentNode.nodeValue || "";
+
+      // Detect if React updated the node's text since our last translation pass
+      if (!originalTextMap.has(currentNode)) {
+        originalTextMap.set(currentNode, currentVal);
+      } else {
+        const lastTranslated = lastTranslatedMap.get(currentNode);
+        const orig = originalTextMap.get(currentNode);
+        if (
+          lastTranslated !== undefined &&
+          currentVal !== lastTranslated &&
+          currentVal !== orig
+        ) {
+          // React rendered fresh source text into this node
+          originalTextMap.set(currentNode, currentVal);
         }
       }
-      if (currentNode.nodeValue !== replaced) {
-        currentNode.nodeValue = replaced;
+
+      const original = originalTextMap.get(currentNode) || "";
+
+      if (targetLang === "en") {
+        if (currentVal !== original) {
+          currentNode.nodeValue = original;
+        }
+        lastTranslatedMap.set(currentNode, original);
+      } else {
+        const replaced = translateTextWithDict(original, dict, phrases);
+        if (currentVal !== replaced) {
+          currentNode.nodeValue = replaced;
+        }
+        lastTranslatedMap.set(currentNode, replaced);
       }
+
+      currentNode = walker.nextNode();
     }
 
-    currentNode = walker.nextNode();
+    // 4. Also translate attributes (placeholder, title, aria-label) on elements in the DOM
+    try {
+      const elementsWithAttrs = document.querySelectorAll("[placeholder], [title], [aria-label]");
+      elementsWithAttrs.forEach((el) => {
+        if (el.closest("[data-no-translate='true']")) return;
+        const attributes = ["placeholder", "title", "aria-label"];
+        attributes.forEach((attr) => {
+          const val = el.getAttribute(attr);
+          if (!val) return;
+
+          let attrs = originalAttrMap.get(el);
+          if (!attrs) {
+            attrs = {};
+            originalAttrMap.set(el, attrs);
+          }
+          let lastAttrs = lastTranslatedAttrMap.get(el);
+          if (!lastAttrs) {
+            lastAttrs = {};
+            lastTranslatedAttrMap.set(el, lastAttrs);
+          }
+
+          if (!(attr in attrs)) {
+            attrs[attr] = val;
+          } else if (
+            lastAttrs[attr] !== undefined &&
+            val !== lastAttrs[attr] &&
+            val !== attrs[attr]
+          ) {
+            attrs[attr] = val;
+          }
+
+          const orig = attrs[attr] || val;
+          if (targetLang === "en") {
+            if (val !== orig) {
+              el.setAttribute(attr, orig);
+            }
+            lastAttrs[attr] = orig;
+          } else {
+            const replacedAttr = translateTextWithDict(orig, dict, phrases);
+            if (val !== replacedAttr) {
+              el.setAttribute(attr, replacedAttr);
+            }
+            lastAttrs[attr] = replacedAttr;
+          }
+        });
+      });
+    } catch (e) {}
+  } finally {
+    isApplyingDomTranslation = false;
   }
 }
 
@@ -1728,7 +1864,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      characterData: false,
+      characterData: true,
     });
 
     return () => {

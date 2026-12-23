@@ -1719,34 +1719,101 @@ async function fetchFromDataGov(stateFilter?: string): Promise<CropRateItem[]> {
   }
 }
 
+const BACKEND_INTERNAL_URL =
+  process.env.BACKEND_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000";
+
+async function fetchFromOpenBackend(
+  stateFilter?: string,
+  categoryFilter?: string,
+  forceRefresh?: boolean
+): Promise<CropRateItem[]> {
+  try {
+    const params = new URLSearchParams({ limit: "200" });
+    if (
+      stateFilter &&
+      stateFilter !== "all" &&
+      stateFilter !== "all india" &&
+      stateFilter !== "pan-india"
+    ) {
+      params.set("state", stateFilter);
+    }
+    if (categoryFilter && categoryFilter !== "all") {
+      params.set("category", categoryFilter);
+    }
+    if (forceRefresh) {
+      params.set("refresh", "true");
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
+    const res = await fetch(
+      `${BACKEND_INTERNAL_URL}/api/v1/crop-rates?${params.toString()}`,
+      {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      }
+    );
+    clearTimeout(timeoutId);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data?.success || !Array.isArray(data.items) || data.items.length === 0) {
+      return [];
+    }
+    return data.items.map((item: any) => ({
+      ...item,
+      priceNum: Number(item.priceNum ?? item.price_num ?? 0),
+      priceNumQuintal: Number(item.priceNumQuintal ?? item.price_num_quintal ?? 0),
+      retailPrice: item.retailPrice ?? item.retail_price ?? "",
+      mallPrice: item.mallPrice ?? item.mall_price ?? "",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const stateParam = searchParams.get("state")?.toLowerCase();
+  const stateParam = searchParams.get("state")?.trim();
+  const stateLower = stateParam?.toLowerCase();
   const categoryParam = searchParams.get("category")?.toLowerCase();
+  const forceRefresh = searchParams.get("refresh") === "true";
 
-  // 1. Filter local pan-India curated baseline
+  // 1. Primary: Live Pan-India open-source aggregator from backend-fastapi (AGMARKNET + 29-state open mandi feeds)
+  const backendItems = await fetchFromOpenBackend(stateLower, categoryParam, forceRefresh);
+
+  // 2. Fallback / Supplement: direct data.gov.in AGMARKNET + curated Pan-India APMC dataset
   let filtered = [...PAN_INDIA_MANDI_RATES];
 
-  if (stateParam && stateParam !== "all" && stateParam !== "all india" && stateParam !== "pan-india") {
-    const cleanParam = stateParam.trim().toLowerCase();
+  if (stateLower && stateLower !== "all" && stateLower !== "all india" && stateLower !== "pan-india") {
     filtered = filtered.filter((item) => {
       const itemState = item.state.toLowerCase();
       return (
-        itemState === cleanParam ||
-        itemState.includes(cleanParam) ||
-        cleanParam.includes(itemState)
+        itemState === stateLower ||
+        itemState.includes(stateLower) ||
+        stateLower.includes(itemState)
       );
     });
   }
 
-  // 2. Fetch live data from data.gov.in AGMARKNET (with fast timeout & cache)
-  const liveGovItems = await fetchFromDataGov(stateParam);
-
-  // If live data returned, merge with priority
-  let combinedItems = filtered;
-  if (liveGovItems.length > 0) {
-    const existingIds = new Set(liveGovItems.map((i) => i.id));
-    combinedItems = [...liveGovItems, ...filtered.filter((i) => !existingIds.has(i.id))];
+  let combinedItems: CropRateItem[] = backendItems;
+  if (combinedItems.length === 0) {
+    const liveGovItems = await fetchFromDataGov(stateLower);
+    combinedItems = filtered;
+    if (liveGovItems.length > 0) {
+      const existingIds = new Set(liveGovItems.map((i) => i.id));
+      combinedItems = [...liveGovItems, ...filtered.filter((i) => !existingIds.has(i.id))];
+    }
+  } else if (filtered.length > 0) {
+    const existingKeys = new Set(
+      combinedItems.map((i) => `${i.name.toLowerCase()}::${(i.state || "").toLowerCase()}`)
+    );
+    const extras = filtered.filter(
+      (i) => !existingKeys.has(`${i.name.toLowerCase()}::${i.state.toLowerCase()}`)
+    );
+    combinedItems = [...combinedItems, ...extras];
   }
 
   if (categoryParam && categoryParam !== "all") {
@@ -1760,12 +1827,14 @@ export async function GET(request: Request) {
     image: getCropImage(item.name || item.id, item.image),
   }));
 
+  const isPanIndia = !stateLower || ["all", "all india", "pan-india", "pan india", "india"].includes(stateLower);
+
   return NextResponse.json({
     success: true,
-    market: stateParam ? `${stateParam.toUpperCase()} APMC Mandis` : "Pan-India National Mandi Network",
-    state: stateParam || "All India",
+    market: !isPanIndia && stateParam ? `${stateParam} APMC Mandis` : "Pan-India National Mandi Network",
+    state: !isPanIndia && stateParam ? stateParam : "All India",
     sourceUrl: "https://data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070",
-    sourceAttribution: "Government of India AGMARKNET (data.gov.in) & Pan-India APMC Network",
+    sourceAttribution: "Government of India AGMARKNET (data.gov.in) & Pan-India Open APMC Feeds",
     resourceId: DATA_GOV_RESOURCE_ID,
     isSampleKey: IS_SAMPLE_KEY,
     updatedAt: new Date().toISOString(),
