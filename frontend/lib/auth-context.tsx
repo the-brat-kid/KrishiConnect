@@ -25,13 +25,13 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (data: any) => Promise<void>;
-  loginWithOtp: (target: string | { phone?: string; email?: string }, otp: string, name?: string, role?: string) => Promise<void>;
-  loginWithFirebasePhone: (idToken: string, phone: string, name?: string, role?: string) => Promise<void>;
-  loginWithGoogle: (credentialOrToken: string, isAccessToken?: boolean, roleHint?: string) => Promise<any>;
+  loginWithOtp: (target: string | { phone?: string; email?: string }, otp: string, name?: string, role?: string, switchRole?: boolean) => Promise<void>;
+  loginWithFirebasePhone: (idToken: string, phone: string, name?: string, role?: string, switchRole?: boolean) => Promise<void>;
+  loginWithGoogle: (credentialOrToken: string, isAccessToken?: boolean, roleHint?: string, switchRole?: boolean) => Promise<any>;
   demoLogin: (role: UserRole | "trader") => Promise<void>;
   register: (data: any) => Promise<void>;
   completeOnboarding: (data: OnboardingPayload) => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<any>;
   logout: () => void;
 }
 
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-    if (!token) return;
+    if (!token) return null;
     try {
       const res = await api.get("/auth/me");
       if (res.data?.user) {
@@ -90,8 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           res.data.business_profile
         );
       }
+      return res.data;
     } catch (error: any) {
       console.warn("Auth refresh notice:", error?.message);
+      return null;
     }
   }, []);
 
@@ -173,9 +175,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     target: string | { phone?: string; email?: string },
     otp: string,
     name?: string,
-    role?: string
+    role?: string,
+    switchRole: boolean = false
   ) => {
-    let payload: any = { otp, name, role };
+    let payload: any = { otp, name, role, switch_role: switchRole };
     if (typeof target === "string") {
       if (target.includes("@")) {
         payload.email = target.trim().toLowerCase();
@@ -189,16 +192,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     applySessionAndRedirect(res.data);
   };
 
-  const loginWithFirebasePhone = async (idToken: string, phone: string, name?: string, role?: string) => {
-    const res = await api.post("/auth/firebase/verify", { id_token: idToken, phone, name, role });
+  const loginWithFirebasePhone = async (
+    idToken: string,
+    phone: string,
+    name?: string,
+    role?: string,
+    switchRole: boolean = false
+  ) => {
+    const res = await api.post("/auth/firebase/verify", {
+      id_token: idToken,
+      phone,
+      name,
+      role,
+      switch_role: switchRole,
+    });
     applySessionAndRedirect(res.data);
   };
 
-  const loginWithGoogle = async (credentialOrToken: string, isAccessToken: boolean = false, roleHint?: string) => {
+  const loginWithGoogle = async (
+    credentialOrToken: string,
+    isAccessToken: boolean = false,
+    roleHint?: string,
+    switchRole: boolean = false
+  ) => {
     const payload: any = isAccessToken
       ? { access_token: credentialOrToken }
       : { credential: credentialOrToken };
     if (roleHint) payload.role = roleHint;
+    if (switchRole) payload.switch_role = true;
     const res = await api.post("/auth/google", payload);
     applySessionAndRedirect(res.data);
     return res.data;

@@ -13,6 +13,7 @@ from app.models.user import User
 from app.services.soil_ai_service import analyze_soil_report_image, analyze_soil_values
 from app.schemas.soil_health import (
     SoilLabCreate,
+    SoilLabUpdate,
     SoilLabResponse,
     SoilAppointmentCreate,
     SoilAppointmentResponse,
@@ -209,6 +210,30 @@ async def register_soil_lab(
         is_active=True,
     )
     db.add(lab)
+    await db.commit()
+    await db.refresh(lab)
+    return lab
+
+
+@router.patch("/labs/{lab_id}", response_model=SoilLabResponse)
+async def update_soil_lab(
+    lab_id: str,
+    data: SoilLabUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_verified_kyc),
+):
+    """Update soil testing shop details, fees, or active status."""
+    res = await db.execute(select(SoilHealthLab).where(SoilHealthLab.id == lab_id))
+    lab = res.scalar_one_or_none()
+    if not lab:
+        raise HTTPException(status_code=404, detail="Soil testing lab not found")
+    if lab.owner_user_id and lab.owner_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the registered owner can update this soil testing lab.")
+
+    for k, v in data.model_dump(exclude_unset=True).items():
+        if isinstance(v, str):
+            v = v.strip()
+        setattr(lab, k, v)
     await db.commit()
     await db.refresh(lab)
     return lab

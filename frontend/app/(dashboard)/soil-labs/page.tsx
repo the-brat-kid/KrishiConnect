@@ -14,7 +14,7 @@ import { isKycVerified } from "@/lib/roles";
 import { STATE_NAMES, getMandisForState } from "@/lib/mandi-regions";
 import { KycGateBanner } from "@/components/kyc/kyc-gate-banner";
 import api from "@/lib/api";
-import { FlaskConical, MapPin, ShieldCheck, Plus, Phone, Loader2, CheckCircle2, FileCheck } from "lucide-react";
+import { FlaskConical, MapPin, ShieldCheck, Plus, Phone, Loader2, CheckCircle2, FileCheck, Pencil } from "lucide-react";
 
 export default function SoilLabsPortal() {
   const { user, businessProfile } = useAuth();
@@ -43,6 +43,18 @@ export default function SoilLabsPortal() {
   const [npkResult, setNpkResult] = useState("N: Medium, P: Adequate, K: High");
   const [reportSummary, setReportSummary] = useState("");
   const [isSavingReport, setIsSavingReport] = useState(false);
+
+  // Edit Soil Lab Modal
+  const [editLab, setEditLab] = useState<any | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editLocation, setEditLocation] = useState("");
+  const [editDistrict, setEditDistrict] = useState("");
+  const [editFee, setEditFee] = useState("");
+  const [editTurnaround, setEditTurnaround] = useState("2");
+  const [editPhone, setEditPhone] = useState("");
+  const [editDoorstep, setEditDoorstep] = useState(true);
+  const [editActive, setEditActive] = useState(true);
+  const [isUpdatingLab, setIsUpdatingLab] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -130,6 +142,51 @@ export default function SoilLabsPortal() {
       });
     } finally {
       setIsSavingReport(false);
+    }
+  };
+
+  const handleOpenEditLab = (lab: any) => {
+    setEditLab(lab);
+    setEditName(lab.name || "");
+    setEditLocation(lab.location || "");
+    setEditDistrict(lab.district || "");
+    setEditFee(String(lab.base_fee || 199));
+    setEditTurnaround(String(lab.turnaround_days || 2));
+    setEditPhone(lab.contact_phone || "");
+    setEditDoorstep(Boolean(lab.doorstep_collection));
+    setEditActive(lab.is_active !== false);
+  };
+
+  const handleUpdateLab = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editLab) return;
+    try {
+      setIsUpdatingLab(true);
+      await api.patch(`/soil-health/labs/${editLab.id}`, {
+        name: editName.trim(),
+        location: editLocation.trim(),
+        district: editDistrict.trim(),
+        base_fee: parseFloat(editFee) || 199,
+        turnaround_days: parseInt(editTurnaround) || 2,
+        contact_phone: editPhone.trim(),
+        doorstep_collection: editDoorstep,
+        is_active: editActive,
+      });
+      toast({
+        title: "Soil Testing Shop Updated!",
+        description: "Changes saved and immediately visible on Soil Health Check.",
+      });
+      setEditLab(null);
+      await loadData();
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      toast({
+        title: "Update Failed",
+        description: typeof detail === "string" ? detail : detail?.detail || "Could not update soil lab.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdatingLab(false);
     }
   };
 
@@ -245,8 +302,8 @@ export default function SoilLabsPortal() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-bold text-white">{lab.name}</h3>
-                          <Badge className="bg-emerald-500/15 text-emerald-300 text-[10px]">
-                            <ShieldCheck className="h-3 w-3 mr-1" /> Live on Farmer Directory
+                          <Badge className={lab.is_active ? "bg-emerald-500/15 text-emerald-300 text-[10px]" : "bg-amber-500/15 text-amber-300 text-[10px]"}>
+                            <ShieldCheck className="h-3 w-3 mr-1" /> {lab.is_active ? "Live on Farmer Directory" : "Paused"}
                           </Badge>
                         </div>
                         <div className="text-xs text-zinc-300 flex flex-wrap gap-3">
@@ -256,6 +313,14 @@ export default function SoilLabsPortal() {
                           <span><Phone className="inline h-3 w-3 mr-1" />{lab.contact_phone}</span>
                         </div>
                       </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleOpenEditLab(lab)}
+                        className="text-xs border-white/20 text-zinc-200 hover:text-white shrink-0"
+                      >
+                        <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit Shop
+                      </Button>
                     </div>
                   ))
                 )}
@@ -310,6 +375,61 @@ export default function SoilLabsPortal() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!editLab} onOpenChange={(o) => !o && setEditLab(null)}>
+        <DialogContent className="max-w-md bg-[#0b0c0e]/95 border-white/15 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Edit Soil Testing Shop</DialogTitle>
+            <DialogDescription className="text-xs text-zinc-300">
+              Changes immediately reflect across the Soil Health directory.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateLab} className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Shop / Lab Name *</Label>
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} required className="bg-black/60 border-white/15 text-white" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">District *</Label>
+                <Input value={editDistrict} onChange={(e) => setEditDistrict(e.target.value)} required className="bg-black/60 border-white/15 text-white" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Base Fee (₹) *</Label>
+                <Input type="number" min={1} value={editFee} onChange={(e) => setEditFee(e.target.value)} required className="bg-black/60 border-white/15 text-white" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Address / Landmark *</Label>
+              <Input value={editLocation} onChange={(e) => setEditLocation(e.target.value)} required className="bg-black/60 border-white/15 text-white" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Report SLA (Days)</Label>
+                <Input type="number" min={1} max={14} value={editTurnaround} onChange={(e) => setEditTurnaround(e.target.value)} className="bg-black/60 border-white/15 text-white" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Contact Phone *</Label>
+                <Input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} required className="bg-black/60 border-white/15 text-white" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" checked={editDoorstep} onChange={(e) => setEditDoorstep(e.target.checked)} className="h-4 w-4 rounded" />
+                <span>Doorstep Pickup</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" checked={editActive} onChange={(e) => setEditActive(e.target.checked)} className="h-4 w-4 rounded" />
+                <span>Active on Directory</span>
+              </label>
+            </div>
+            <Button type="submit" disabled={isUpdatingLab} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+              {isUpdatingLab ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <CheckCircle2 className="h-4 w-4 mr-1.5" />}
+              <span>Save Shop Changes</span>
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!reportApt} onOpenChange={(o) => !o && setReportApt(null)}>
         <DialogContent className="max-w-md bg-[#0b0c0e]/95 border-white/15 text-white">

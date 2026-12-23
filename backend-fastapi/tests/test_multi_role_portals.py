@@ -704,3 +704,83 @@ async def test_equipment_renter_transporter_cold_storage_and_soil_lab_flows(port
     )
     assert op_cbooks.status_code == 200
     assert any(b["id"] == cb_id for b in op_cbooks.json())
+
+
+@pytest.mark.asyncio
+async def test_role_switching_in_settings_login_and_soil_lab_update(portal_client: AsyncClient):
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+
+    # Start as farmer
+    token = await register_and_onboard(
+        portal_client,
+        email="switcher@krishiconnect.in",
+        password="Password123!",
+        full_name="Switch User",
+        role="farmer",
+        phone="9437990011",
+        business_name="Green Fields",
+        state="Odisha",
+        district="Khordha",
+    )
+
+    # 1. Updating business_type via Settings PUT /business-profile syncs user.role -> soil_lab
+    upd = await portal_client.put(
+        "/api/v1/business-profile",
+        headers={**headers, "Authorization": f"Bearer {token}"},
+        json={"business_type": "soil_lab", "business_name": "Kalinga Soil Lab & Clinic"},
+    )
+    assert upd.status_code == 200, upd.text
+    me = await portal_client.get(
+        "/api/v1/auth/me",
+        headers={**headers, "Authorization": f"Bearer {token}"},
+    )
+    assert me.status_code == 200
+    assert me.json()["user"]["role"] == "soil_lab"
+
+    # Verify PAN so user can register and update their soil lab
+    pan = await portal_client.post(
+        "/api/v1/kyc/pan/verify",
+        headers={**headers, "Authorization": f"Bearer {token}"},
+        data={"pan_number": "SSWPK9988M", "full_name": "Switch User", "dob": "1991-02-02"},
+        files={"file": ("pan.jpg", VALID_JPEG, "image/jpeg")},
+    )
+    assert pan.status_code == 200, pan.text
+
+    lab = await portal_client.post(
+        "/api/v1/soil-health/labs",
+        headers={**headers, "Authorization": f"Bearer {token}"},
+        json={
+            "name": "Initial Soil Shop",
+            "district": "Khordha",
+            "location": "Rasulgarh Industrial Area",
+            "state": "Odisha",
+            "contact_phone": "9437990011",
+            "base_fee": 199,
+        },
+    )
+    assert lab.status_code == 201, lab.text
+    lab_id = lab.json()["id"]
+
+    # 2. Update registered soil lab via PATCH /soil-health/labs/{id}
+    patched_lab = await portal_client.patch(
+        f"/api/v1/soil-health/labs/{lab_id}",
+        headers={**headers, "Authorization": f"Bearer {token}"},
+        json={"name": "Updated Precision Soil Shop", "base_fee": 275},
+    )
+    assert patched_lab.status_code == 200, patched_lab.text
+    assert patched_lab.json()["name"] == "Updated Precision Soil Shop"
+    assert patched_lab.json()["base_fee"] == 275.0
+
+    # 3. Logging in on /login with switch_role=True switches existing account to chosen portal (fno_buyer)
+    relogin = await portal_client.post(
+        "/api/v1/auth/login",
+        headers=headers,
+        json={
+            "email": "switcher@krishiconnect.in",
+            "password": "Password123!",
+            "role": "fno_buyer",
+            "switch_role": True,
+        },
+    )
+    assert relogin.status_code == 200, relogin.text
+    assert relogin.json()["user"]["role"] == "fno_buyer"

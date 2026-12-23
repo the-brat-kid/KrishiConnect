@@ -7,6 +7,7 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
     role: Optional[str] = None
+    switch_role: bool = False
 
 class OtpSendRequest(BaseModel):
     phone: Optional[str] = None
@@ -19,12 +20,14 @@ class OtpVerifyRequest(BaseModel):
     otp: str
     name: Optional[str] = None
     role: Optional[str] = None
+    switch_role: bool = False
 
 class FirebaseLoginRequest(BaseModel):
     id_token: str
     phone: Optional[str] = None
     name: Optional[str] = None
     role: Optional[str] = None
+    switch_role: bool = False
 
 class DemoLoginRequest(BaseModel):
     role: str = "farmer"
@@ -34,6 +37,7 @@ class GoogleLoginRequest(BaseModel):
     id_token: Optional[str] = None
     access_token: Optional[str] = None
     role: Optional[str] = None
+    switch_role: bool = False
 
 class OnboardingRequest(BaseModel):
     role: str

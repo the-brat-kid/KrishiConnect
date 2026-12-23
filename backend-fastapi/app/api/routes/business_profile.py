@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
+from app.core.roles import VALID_ROLES, normalize_role, role_display_name
 from app.api.deps import get_current_business_profile, get_current_user
 from app.models.business_profile import BusinessProfile
 from app.models.user import User
@@ -23,6 +24,15 @@ async def update_profile(
     update_data = req.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(profile, key, value)
+
+    # Sync canonical portal role whenever business_type/role is changed in Settings
+    if "business_type" in update_data and update_data["business_type"]:
+        canonical = normalize_role(update_data["business_type"], default="")
+        if canonical in VALID_ROLES:
+            current_user.role = canonical
+            current_user.onboarding_completed = True
+            profile.business_type = role_display_name(canonical)
+
     await db.commit()
     await db.refresh(profile)
     await log_audit("update_profile", current_user.id, profile.id, "business_profile", profile.id, update_data)

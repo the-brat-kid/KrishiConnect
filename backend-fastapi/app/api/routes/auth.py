@@ -52,6 +52,40 @@ router = APIRouter()
 _otp_store = {}
 
 
+async def _apply_login_role_selection(
+    user: User,
+    profile: BusinessProfile | None,
+    requested_role: str | None,
+    switch_role: bool,
+    db: AsyncSession,
+) -> None:
+    """Sync existing user's portal role when they explicitly pick a portal on login."""
+    changed = False
+    if switch_role and requested_role:
+        canonical = normalize_role(requested_role, default="")
+        if canonical in VALID_ROLES and user.role != canonical:
+            user.role = canonical
+            if profile:
+                profile.business_type = role_display_name(canonical)
+            changed = True
+    elif not user.role or user.role == ROLE_PENDING:
+        if requested_role and normalize_role(requested_role, default="") in VALID_ROLES:
+            canonical = normalize_role(requested_role, default=ROLE_FARMER)
+            user.role = canonical
+            if profile:
+                profile.business_type = role_display_name(canonical)
+            changed = True
+        elif profile and profile.business_type and profile.business_type != "Pending":
+            user.role = normalize_role(profile.business_type, default=ROLE_FARMER)
+            changed = True
+
+    if changed:
+        await db.commit()
+        await db.refresh(user)
+        if profile:
+            await db.refresh(profile)
+
+
 @router.post("/otp/send")
 async def send_otp(req: OtpSendRequest, background_tasks: BackgroundTasks):
     if req.email:
@@ -120,6 +154,7 @@ async def verify_otp(req: OtpVerifyRequest, db: AsyncSession = Depends(get_db)):
         else:
             prof_res = await db.execute(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
             profile = prof_res.scalars().first()
+            await _apply_login_role_selection(user, profile, req.role, req.switch_role, db)
 
         access_token = create_access_token(user.id, profile.id if profile else None)
         refresh_token = create_refresh_token(user.id, profile.id if profile else None)
@@ -179,6 +214,7 @@ async def verify_otp(req: OtpVerifyRequest, db: AsyncSession = Depends(get_db)):
     else:
         prof_res = await db.execute(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
         profile = prof_res.scalars().first()
+        await _apply_login_role_selection(user, profile, req.role, req.switch_role, db)
 
     access_token = create_access_token(user.id, profile.id if profile else None)
     refresh_token = create_refresh_token(user.id, profile.id if profile else None)
@@ -254,6 +290,7 @@ async def verify_firebase_token(req: FirebaseLoginRequest, db: AsyncSession = De
     else:
         prof_res = await db.execute(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
         profile = prof_res.scalars().first()
+        await _apply_login_role_selection(user, profile, req.role, req.switch_role, db)
 
     access_token = create_access_token(user.id, profile.id if profile else None)
     refresh_token = create_refresh_token(user.id, profile.id if profile else None)
@@ -475,12 +512,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     prof_res = await db.execute(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
     profile = prof_res.scalars().first()
 
-    # Backfill canonical role on legacy rows if needed
-    if not user.role or user.role == "pending":
-        if profile and profile.business_type and profile.business_type != "Pending":
-            user.role = normalize_role(profile.business_type, default=ROLE_FARMER)
-            await db.commit()
-            await db.refresh(user)
+    await _apply_login_role_selection(user, profile, req.role, req.switch_role, db)
 
     access_token = create_access_token(user.id, profile.id if profile else None)
     refresh_token = create_refresh_token(user.id, profile.id if profile else None)
@@ -749,6 +781,8 @@ async def google_login(req: GoogleLoginRequest, db: AsyncSession = Depends(get_d
                 user.role = hinted_role
             await db.commit()
             await db.refresh(user)
+        else:
+            await _apply_login_role_selection(user, profile, req.role, req.switch_role, db)
 
         await log_audit("login_google", user.id, profile.id if profile else None, "user", user.id, {"email": clean_email})
 

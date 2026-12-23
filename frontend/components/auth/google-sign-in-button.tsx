@@ -19,10 +19,11 @@ const GOOGLE_CLIENT_ID =
 interface GoogleSignInButtonProps {
   text?: "continue_with" | "signin_with" | "signup_with";
   roleHint?: string;
+  switchRole?: boolean;
   className?: string;
 }
 
-export function GoogleSignInButton({ text = "continue_with", roleHint, className = "" }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ text = "continue_with", roleHint, switchRole = false, className = "" }: GoogleSignInButtonProps) {
   const { loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +44,7 @@ export function GoogleSignInButton({ text = "continue_with", roleHint, className
 
       try {
         setIsLoading(true);
-        const data = await loginWithGoogle(response.credential, false, roleHint);
+        const data = await loginWithGoogle(response.credential, false, roleHint, switchRole);
         const needsSetup = data?.user?.onboarding_completed === false;
         toast({
           title: needsSetup ? "Google Connected! Complete Setup" : "Welcome back to KrishiConnect!",
@@ -65,7 +66,7 @@ export function GoogleSignInButton({ text = "continue_with", roleHint, className
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, roleHint, toast]
+    [loginWithGoogle, roleHint, switchRole, toast]
   );
 
   const handleAccessTokenResponse = useCallback(
@@ -89,7 +90,7 @@ export function GoogleSignInButton({ text = "continue_with", roleHint, className
 
       try {
         setIsLoading(true);
-        const data = await loginWithGoogle(tokenResponse.access_token, true, roleHint);
+        const data = await loginWithGoogle(tokenResponse.access_token, true, roleHint, switchRole);
         const needsSetup = data?.user?.onboarding_completed === false;
         toast({
           title: needsSetup ? "Google Connected! Complete Setup" : "Welcome back to KrishiConnect!",
@@ -111,7 +112,7 @@ export function GoogleSignInButton({ text = "continue_with", roleHint, className
         setIsLoading(false);
       }
     },
-    [loginWithGoogle, roleHint, toast]
+    [loginWithGoogle, roleHint, switchRole, toast]
   );
 
   const initGoogleClients = useCallback(() => {

@@ -329,8 +329,8 @@ export function Header({}: HeaderProps) {
                       <Settings className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground">Business &amp; Tax Settings</div>
-                      <div className="text-[11px] text-muted-foreground truncate">UPI QR, GST &amp; profile</div>
+                      <div className="text-xs font-semibold text-foreground">Switch Role / Business Tax</div>
+                      <div className="text-[11px] text-muted-foreground truncate">Switch portal, UPI QR &amp; GST profile</div>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />

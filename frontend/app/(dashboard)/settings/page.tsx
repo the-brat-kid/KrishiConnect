@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useBusinessProfile, useUpdateBusinessProfile } from "@/hooks/use-business-profile";
 import { useAuth } from "@/lib/auth-context";
@@ -50,13 +51,14 @@ import {
   getMandisForState,
 } from "@/lib/mandi-regions";
 import { KycVerificationHub } from "@/components/kyc/kyc-verification-hub";
-import { isKycVerified, getKycBadgeText, ROLE_DEFINITIONS } from "@/lib/roles";
+import { isKycVerified, getKycBadgeText, ROLE_DEFINITIONS, ROLE_MAP, getUserRole, normalizeRole } from "@/lib/roles";
 import { ShieldAlert } from "lucide-react";
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { data: profile, isLoading } = useBusinessProfile();
   const { mutateAsync: updateProfile } = useUpdateBusinessProfile();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const {
     selectedState,
     selectedPlaceId,
@@ -144,17 +146,18 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    if (profile) {
+    if (profile || user) {
+      const canonicalRole = getUserRole(user, profile);
       setFormData({
-        business_name: profile.business_name || "",
-        business_type: profile.business_type || "farmer",
-        address: profile.address || "",
-        gst_number: profile.gst_number || "",
-        upi_id: profile.upi_id || "",
-        phone: profile.phone || "",
+        business_name: profile?.business_name || user?.full_name || "",
+        business_type: canonicalRole,
+        address: profile?.address || "",
+        gst_number: profile?.gst_number || "",
+        upi_id: profile?.upi_id || "",
+        phone: profile?.phone || user?.phone || "",
       });
     }
-  }, [profile]);
+  }, [profile, user]);
 
   // Real-time live dynamic UPI QR code generator
   useEffect(() => {
@@ -203,11 +206,23 @@ export default function SettingsPage() {
     e.preventDefault();
     try {
       setIsSaving(true);
+      const prevRole = getUserRole(user, profile);
+      const nextRole = normalizeRole(formData.business_type, prevRole);
       await updateProfile(formData);
-      toast({
-        title: "Profile Saved Successfully",
-        description: "Your business credentials, billing details, and UPI routing have been updated.",
-      });
+      await refreshUser();
+
+      if (nextRole !== prevRole && ROLE_MAP[nextRole]) {
+        toast({
+          title: `Portal Switched to ${ROLE_MAP[nextRole].shortLabel}`,
+          description: `Opening your dedicated ${ROLE_MAP[nextRole].label} page.`,
+        });
+        router.push(ROLE_MAP[nextRole].portalPath);
+      } else {
+        toast({
+          title: "Profile Saved Successfully",
+          description: "Your business credentials, billing details, and UPI routing have been updated.",
+        });
+      }
     } catch (error: any) {
       console.error("Settings update failed", error);
       toast({
@@ -333,11 +348,11 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                {/* Entity / Business Type */}
+                {/* Entity / Portal Role */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground/90 flex items-center gap-1.5">
                     <Sprout className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Entity Trade Type</span>
+                    <span>Portal Role &amp; Business Type</span>
                   </Label>
                   <select
                     value={formData.business_type}
@@ -345,11 +360,12 @@ export default function SettingsPage() {
                     className="h-11 w-full rounded-xl border border-white/15 bg-black/60 px-3.5 text-sm text-foreground focus:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 backdrop-blur-xl transition-all"
                   >
                     {ROLE_DEFINITIONS.map((r) => (
-                      <option key={r.id} value={r.label}>{r.label}</option>
+                      <option key={r.id} value={r.id}>{r.label}</option>
                     ))}
-                    <option value="farmer">Farmer / Kisan Producer</option>
-                    <option value="trader">Commission Agent / Vyapari (APMC)</option>
                   </select>
+                  <span className="text-[11px] text-emerald-400/90 block">
+                    Changing role &amp; saving switches directly to that role&apos;s dedicated portal.
+                  </span>
                 </div>
 
                 {/* Contact Phone */}

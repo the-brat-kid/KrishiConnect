@@ -57,6 +57,7 @@ export default function LoginPage() {
 
   // Who is signing in? (Asked right at login!)
   const [selectedRole, setSelectedRole] = useState<UserRole>("farmer");
+  const [roleChangedByUser, setRoleChangedByUser] = useState(false);
 
   // Auth Channel: Email OTP vs Mobile SMS vs Email Password
   const [otpChannel, setOtpChannel] = useState<"email" | "phone" | "password">("email");
@@ -109,6 +110,7 @@ export default function LoginPage() {
         email: passwordEmail.trim().toLowerCase(),
         password: passwordValue,
         role: selectedRole,
+        switch_role: roleChangedByUser,
       });
       toast({
         title: "Welcome to KrishiConnect!",
@@ -256,7 +258,7 @@ export default function LoginPage() {
       setIsVerifyingOtp(true);
       if (otpChannel === "email") {
         const cleanEmail = (sentOtpTarget || emailOtp).trim().toLowerCase();
-        await loginWithOtp({ email: cleanEmail }, code, undefined, selectedRole);
+        await loginWithOtp({ email: cleanEmail }, code, undefined, selectedRole, roleChangedByUser);
         toast({ title: "Welcome to KrishiConnect!", description: "Successfully verified via Email OTP." });
       } else {
         const cleanPhone = (sentOtpTarget || phone).replace(/\D/g, "").slice(-10);
@@ -265,10 +267,10 @@ export default function LoginPage() {
         if (activeConfirmation && isFirebaseMode) {
           const credential = await activeConfirmation.confirm(code);
           const idToken = await credential.user.getIdToken();
-          await loginWithFirebasePhone(idToken, cleanPhone, undefined, selectedRole);
+          await loginWithFirebasePhone(idToken, cleanPhone, undefined, selectedRole, roleChangedByUser);
           toast({ title: "Welcome to KrishiConnect!", description: "Phone successfully verified via Firebase." });
         } else {
-          await loginWithOtp({ phone: cleanPhone }, code, undefined, selectedRole);
+          await loginWithOtp({ phone: cleanPhone }, code, undefined, selectedRole, roleChangedByUser);
           toast({ title: "Welcome to KrishiConnect!", description: "Successfully verified and logged in." });
         }
       }
@@ -355,7 +357,14 @@ export default function LoginPage() {
               {ROLE_MAP[selectedRole].shortLabel}
             </span>
           </div>
-          <RolePicker selectedRole={selectedRole} onSelect={setSelectedRole} compact />
+          <RolePicker
+            selectedRole={selectedRole}
+            onSelect={(r) => {
+              setSelectedRole(r);
+              setRoleChangedByUser(true);
+            }}
+            compact
+          />
         </div>
 
         {/* Regional & Language Calibration */}
@@ -363,7 +372,7 @@ export default function LoginPage() {
 
         {/* Google Sign In (Passes roleHint and opens Onboarding for basic details!) */}
         <div className="space-y-3">
-          <GoogleSignInButton text="continue_with" roleHint={selectedRole} />
+          <GoogleSignInButton text="continue_with" roleHint={selectedRole} switchRole={roleChangedByUser} />
 
           <div className="relative flex items-center justify-center py-1">
             <div className="absolute inset-0 flex items-center">

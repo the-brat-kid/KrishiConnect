@@ -21,6 +21,19 @@ class SoilLabCreate(BaseModel):
     ]
 
 
+class SoilLabUpdate(BaseModel):
+    name: Optional[str] = None
+    district: Optional[str] = None
+    location: Optional[str] = None
+    state: Optional[str] = None
+    contact_phone: Optional[str] = None
+    accreditation: Optional[str] = None
+    turnaround_days: Optional[int] = Field(None, ge=1, le=14)
+    doorstep_collection: Optional[bool] = None
+    base_fee: Optional[float] = Field(None, gt=0)
+    is_active: Optional[bool] = None
+
+
 class SoilLabResponse(BaseModel):
     id: str
     owner_user_id: Optional[str] = None
