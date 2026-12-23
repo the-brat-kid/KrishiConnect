@@ -129,13 +129,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, isLoading, pathname, router]);
 
+  const getRedirectPath = (profile: any) => {
+    if (!profile) return "/dashboard";
+    const type = (profile.business_type || "").toLowerCase();
+    if (type.includes("buyer") || type.includes("industrialist")) return "/industrialist";
+    if (type.includes("cold storage")) return "/cold-storage-operator";
+    if (type.includes("rental") || type.includes("renter")) return "/renter";
+    if (type.includes("lab") || type.includes("soil")) return "/soil-labs";
+    return "/dashboard";
+  };
+
   const login = async (credentials: any) => {
     const res = await api.post("/auth/login", credentials);
     const { access_token, refresh_token, user: userData, business_profile } = res.data;
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const loginWithOtp = async (target: string | { phone?: string; email?: string }, otp: string, name?: string, role?: string) => {
@@ -154,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const loginWithFirebasePhone = async (idToken: string, phone: string, name?: string, role?: string) => {
@@ -163,7 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const loginWithGoogle = async (credentialOrToken: string, isAccessToken: boolean = false) => {
@@ -175,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const demoLogin = async (role: "farmer" | "trader") => {
@@ -184,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const register = async (data: any) => {
@@ -193,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(access_token, refresh_token, userData, business_profile);
     setUser(userData);
     setBusinessProfile(business_profile);
-    router.push("/dashboard");
+    router.push(getRedirectPath(business_profile));
   };
 
   const logout = () => {
