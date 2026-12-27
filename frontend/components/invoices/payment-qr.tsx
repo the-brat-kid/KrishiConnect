@@ -205,12 +205,6 @@ export function PaymentQR({
 
   return (
     <div className="liquid-glass flex flex-col items-center p-6 rounded-2xl border border-white/10 bg-black/40 backdrop-blur-2xl shadow-xl space-y-4 text-center text-foreground w-full max-w-sm mx-auto">
-      {/* Header Badge */}
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
-        <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-        <span>UPI Instant Settlement</span>
-      </div>
-
       {/* QR Code Container */}
       <div className="p-3 bg-white rounded-2xl border border-white/20 shadow-md inline-block">
         {qrSrc ? (
@@ -261,7 +255,7 @@ export function PaymentQR({
       <div className="w-full pt-3 border-t border-white/10 space-y-3">
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400 shrink-0" />
-          <span>Waiting for payment...</span>
+          <span>Waiting...</span>
         </div>
 
         {/* Verification Actions */}

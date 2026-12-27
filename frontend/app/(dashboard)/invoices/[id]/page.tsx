@@ -23,11 +23,8 @@ import {
   Banknote,
   QrCode,
   Loader2,
-  Copy,
-  Check,
   Clock,
   ShieldCheck,
-  Share2,
   Trash2,
   Mail,
 } from "lucide-react";
@@ -46,7 +43,6 @@ export default function InvoiceDetailPage() {
 
   const [isClient, setIsClient] = useState(false);
   const [showUpiQR, setShowUpiQR] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -137,14 +133,6 @@ export default function InvoiceDetailPage() {
   const customer = customers?.find((c) => c.id === invoice.customer_id) || invoice.customer;
   const status = invoice.status || "unpaid";
 
-  const handleCopyPaymentLink = () => {
-    if (typeof window === "undefined") return;
-    const payUrl = `${window.location.origin}/pay/${invoice.id}`;
-    navigator.clipboard.writeText(payUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16 animate-page-enter">
       {/* Header Actions Bar with Liquid Glass */}
@@ -178,15 +166,6 @@ export default function InvoiceDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-            <button
-              onClick={handleCopyPaymentLink}
-              className="btn-liquid-glass inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-foreground hover:text-white transition-all"
-              title="Copy public payment link to share with buyer"
-            >
-              {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5 text-emerald-400" />}
-              <span>{copiedLink ? "Link Copied!" : "Share Link"}</span>
-            </button>
-
             <button
               onClick={() => window.print()}
               className="btn-liquid-glass inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-foreground hover:text-white transition-all"
@@ -265,12 +244,9 @@ export default function InvoiceDetailPage() {
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  <span>Settlement</span>
+                  <span>Payment</span>
                 </h2>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {status === "paid" ? "Invoice is settled in ledger" : "Collect payment via UPI, Razorpay, Cash, or Pay Later"}
-              </p>
             </div>
 
             <div className="p-6">
@@ -299,36 +275,32 @@ export default function InvoiceDetailPage() {
                     }}
                     className="btn-liquid-glass w-full py-2.5 rounded-xl text-muted-foreground hover:text-foreground text-xs font-semibold transition-all"
                   >
-                    Mark as Unpaid (Pay Later)
+                    Mark Unpaid
                   </button>
                 </div>
               ) : !showUpiQR ? (
                 <div className="space-y-3">
-                  {/* Primary UPI QR Button */}
                   <button
                     onClick={() => setShowUpiQR(true)}
-                    className="btn-liquid-glass-primary w-full h-14 rounded-2xl shadow-[0_0_20px_rgba(20,122,77,0.4)] flex items-center justify-center gap-2.5 font-bold text-sm transition-all cursor-pointer"
+                    className="btn-liquid-glass-primary w-full h-12 rounded-2xl shadow-[0_0_20px_rgba(20,122,77,0.4)] flex items-center justify-center gap-2.5 font-bold text-sm transition-all cursor-pointer"
                   >
                     <QrCode className="h-5 w-5 text-white" />
-                    <span>Pay via UPI (GPay / PhonePe / QR)</span>
+                    <span>QR Code</span>
                   </button>
 
-                  {/* Official Razorpay Online Checkout Button */}
                   <RazorpayPayButton
                     invoiceId={invoice.id}
                     invoiceNumber={invoice.invoice_number}
                     amount={invoice.grand_total}
-                    label="Pay Online via Razorpay (Cards / UPI)"
-                    sublabel="Official Razorpay Gateway • Cards, UPI & NetBanking"
+                    label="Card"
                     onSuccess={async (res) => {
                       await refetch();
                       setVerificationMessage(
-                        `Payment verified via Razorpay (${res.razorpay_payment_id})! Invoice marked as Paid.`
+                        `Paid via Card (${res.razorpay_payment_id})`
                       );
                     }}
                   />
 
-                  {/* Cash Payment Button */}
                   <button
                     onClick={async () => {
                       await updateStatus({ id: invoice.id, status: "paid" });
@@ -337,26 +309,15 @@ export default function InvoiceDetailPage() {
                     className="btn-liquid-glass w-full h-12 rounded-2xl text-foreground hover:text-white flex items-center justify-center gap-2 font-semibold text-xs transition-all cursor-pointer"
                   >
                     <Banknote className="h-4 w-4 text-emerald-400" />
-                    <span>Received via Cash (Mark as Paid)</span>
+                    <span>Cash</span>
                   </button>
 
-                  {/* Secondary Actions */}
-                  <div className="pt-3 border-t border-white/10 space-y-2">
-                    <button
-                      onClick={handleCopyPaymentLink}
-                      className="btn-liquid-glass w-full py-2.5 rounded-xl text-xs font-semibold text-foreground hover:text-white flex items-center justify-center gap-2 transition-all"
-                    >
-                      {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-emerald-400" />}
-                      <span>{copiedLink ? "Link Copied to Clipboard!" : "Copy Customer Payment Link"}</span>
-                    </button>
-
-                    <button
-                      onClick={() => updateStatus({ id: invoice.id, status: "unpaid" })}
-                      className="w-full text-xs text-muted-foreground hover:text-foreground py-1 text-center font-medium transition-colors"
-                    >
-                      Pay Later (Keep as Unpaid)
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => updateStatus({ id: invoice.id, status: "unpaid" })}
+                    className="btn-liquid-glass w-full h-11 rounded-2xl text-xs font-semibold text-amber-300 hover:text-amber-200 border-amber-500/30 text-center transition-all cursor-pointer"
+                  >
+                    Pay Later
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -368,13 +329,10 @@ export default function InvoiceDetailPage() {
                       onPaymentSuccess={() => {
                         setShowUpiQR(false);
                         refetch();
-                        setVerificationMessage("Payment verified automatically in real-time via UPI!");
+                        setVerificationMessage("Paid via QR");
                       }}
                     />
                   </div>
-                  <p className="text-xs text-center text-muted-foreground">
-                    Ask customer to scan with any UPI app (GPay, PhonePe, Paytm).
-                  </p>
                   <div className="flex gap-2">
                     <button
                       className="btn-liquid-glass flex-1 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:text-white transition-all"
@@ -396,17 +354,6 @@ export default function InvoiceDetailPage() {
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Liquid Glass Assurance Card */}
-          <div className="liquid-glass p-4 rounded-2xl border border-white/10 bg-emerald-950/20 text-emerald-200/90 text-xs space-y-1.5 backdrop-blur-xl">
-            <div className="flex items-center gap-2 font-bold text-emerald-300">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <span>Instant Payment Settlement</span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              When paid via UPI or Cash, the invoice is immediately stamped as Paid and settled in your ledger. Buyers can also view and pay via the digital payment link.
-            </p>
           </div>
         </div>
       </div>

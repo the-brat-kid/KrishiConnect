@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,8 +24,6 @@ import axios from "axios";
 import { PaymentQR } from "@/components/invoices/payment-qr";
 import { RazorpayPayButton } from "@/components/invoices/razorpay-pay-button";
 import { getPublicApiBaseUrl } from "@/hooks/use-payments";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface PublicInvoice {
   id: string;
@@ -61,17 +59,14 @@ interface PublicInvoice {
 
 export default function PublicPaymentPage() {
   const { id } = useParams() as { id: string };
-  const searchParams = useSearchParams();
-  const router = useRouter();
 
   const [invoice, setInvoice] = useState<PublicInvoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirmingCash, setConfirmingCash] = useState(false);
-  const [verifying, setVerifying] = useState(false);
   const [verifySuccess, setVerifySuccess] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [payMethod, setPayMethod] = useState<"upi" | "razorpay" | "cash" | "later">("upi");
+  const [payMethod, setPayMethod] = useState<"upi" | "razorpay" | "cash" | "later">("razorpay");
 
   const fetchInvoice = async () => {
     try {
@@ -92,45 +87,11 @@ export default function PublicPaymentPage() {
     }
   }, [id]);
 
-  // Handle return redirect verification
-  useEffect(() => {
-    const paymentStatus = searchParams.get("payment");
-    const sessionId = searchParams.get("session_id");
-
-    if (paymentStatus === "success" && sessionId && id) {
-      (async () => {
-        try {
-          setVerifying(true);
-          const res = await axios.post(`${API_BASE_URL}/api/v1/payments/stripe/verify`, {
-            session_id: sessionId,
-            invoice_id: id,
-          });
-
-          if (res.data?.success) {
-            setVerifySuccess(true);
-            setMessage("Payment verified successfully! Receipt updated.");
-            await fetchInvoice();
-          } else {
-            setMessage("Payment pending or incomplete. Please check with your bank.");
-          }
-        } catch (err: any) {
-          setMessage(err?.response?.data?.detail || "Could not verify payment automatically.");
-        } finally {
-          setVerifying(false);
-          window.history.replaceState({}, "", `/pay/${id}`);
-        }
-      })();
-    } else if (paymentStatus === "cancelled") {
-      setMessage("Payment was cancelled. You can retry whenever you're ready.");
-      window.history.replaceState({}, "", `/pay/${id}`);
-    }
-  }, [searchParams, id]);
-
   const handleCashPaid = async () => {
     if (!invoice) return;
     try {
       setConfirmingCash(true);
-      await axios.post(`${API_BASE_URL}/api/v1/payments/public/confirm-cash`, {
+      await axios.post(`${getPublicApiBaseUrl()}/payments/public/confirm-cash`, {
         invoice_id: invoice.id,
       });
       setVerifySuccess(true);
@@ -174,16 +135,6 @@ export default function PublicPaymentPage() {
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/40 via-[#0a0f0d]/80 to-[#050505] -z-10" />
 
       <div className="max-w-3xl mx-auto space-y-6">
-        {/* Verification in Progress Banner */}
-        {verifying && (
-          <div className="liquid-glass p-4 rounded-2xl bg-indigo-950/50 border border-indigo-500/30 flex items-center gap-3 text-indigo-300 animate-pulse backdrop-blur-xl">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-400 shrink-0" />
-            <span className="text-sm font-semibold">
-              Verifying payment in real-time... Please do not close this window.
-            </span>
-          </div>
-        )}
-
         {/* Message notification */}
         {message && (
           <div
@@ -375,19 +326,19 @@ export default function PublicPaymentPage() {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {/* Payment Method Selector Tabs: Cash, UPI, Razorpay, Pay Later */}
+                  {/* Payment Method Selector Tabs: Card, QR, Cash, Pay Later */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-1.5 rounded-2xl bg-white/5 border border-white/10">
                     <button
                       type="button"
-                      onClick={() => setPayMethod("cash")}
+                      onClick={() => setPayMethod("razorpay")}
                       className={`flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl text-xs font-bold transition-all ${
-                        payMethod === "cash"
-                          ? "btn-liquid-glass-primary shadow-[0_0_15px_rgba(20,122,77,0.35)]"
+                        payMethod === "razorpay"
+                          ? "btn-liquid-glass border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[0_0_15px_rgba(99,102,241,0.3)]"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <Banknote className="w-4 h-4 shrink-0" />
-                      <span>Cash</span>
+                      <CreditCard className="w-4 h-4 shrink-0" />
+                      <span>Card</span>
                     </button>
                     <button
                       type="button"
@@ -399,19 +350,19 @@ export default function PublicPaymentPage() {
                       }`}
                     >
                       <QrCode className="w-4 h-4 shrink-0" />
-                      <span>UPI QR</span>
+                      <span>QR Code</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPayMethod("razorpay")}
+                      onClick={() => setPayMethod("cash")}
                       className={`flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl text-xs font-bold transition-all ${
-                        payMethod === "razorpay"
-                          ? "btn-liquid-glass border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[0_0_15px_rgba(99,102,241,0.3)]"
+                        payMethod === "cash"
+                          ? "btn-liquid-glass-primary shadow-[0_0_15px_rgba(20,122,77,0.35)]"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <CreditCard className="w-4 h-4 shrink-0" />
-                      <span>Razorpay</span>
+                      <Banknote className="w-4 h-4 shrink-0" />
+                      <span>Cash</span>
                     </button>
                     <button
                       type="button"
@@ -430,15 +381,7 @@ export default function PublicPaymentPage() {
                   {/* Cash Flow */}
                   {payMethod === "cash" && (
                     <div className="liquid-glass p-6 rounded-3xl border border-white/15 bg-black/40 backdrop-blur-2xl text-center space-y-4 max-w-md mx-auto shadow-xl">
-                      <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mx-auto shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-                        <Banknote className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-white text-base">Cash on Delivery</h4>
-                        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                          Pay <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> in cash to <strong className="text-white">{invoice.business?.name}</strong>.
-                        </p>
-                      </div>
+                      <div className="font-mono font-bold text-xl text-white">{formatCurrency(invoice.grand_total)}</div>
                       <button
                         onClick={handleCashPaid}
                         disabled={confirmingCash}
@@ -449,12 +392,12 @@ export default function PublicPaymentPage() {
                         ) : (
                           <CheckCircle2 className="w-4 h-4 text-white" />
                         )}
-                        <span>Confirm Cash Payment</span>
+                        <span>Confirm Cash</span>
                       </button>
                     </div>
                   )}
 
-                  {/* UPI QR Flow with Real-Time Auto-Verification */}
+                  {/* QR Code Flow */}
                   {payMethod === "upi" && (
                     <div className="max-w-md mx-auto">
                       <PaymentQR
@@ -463,43 +406,28 @@ export default function PublicPaymentPage() {
                         invoiceId={invoice.id}
                         onPaymentSuccess={() => {
                           setVerifySuccess(true);
-                          setMessage("UPI Payment received and verified! Receipt generated.");
+                          setMessage("Paid via QR");
                           fetchInvoice();
                         }}
                       />
                     </div>
                   )}
 
-                  {/* Official Razorpay Online Checkout Flow */}
+                  {/* Card Checkout Flow */}
                   {payMethod === "razorpay" && (
-                    <div className="liquid-glass p-6 rounded-3xl border border-indigo-400/25 bg-black/45 backdrop-blur-2xl text-center space-y-5 max-w-md mx-auto shadow-xl">
-                      <div className="w-12 h-12 rounded-full bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 mx-auto shadow-[0_0_12px_rgba(99,102,241,0.3)]">
-                        <CreditCard className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-white text-base">Pay Online via Razorpay</h4>
-                        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                          Settle <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> securely via UPI, Credit/Debit Cards, NetBanking, or Wallets.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-200/80">
-                        <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">UPI</span>
-                        <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">Cards</span>
-                        <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">NetBanking</span>
-                        <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">Wallets</span>
-                      </div>
+                    <div className="liquid-glass p-6 rounded-3xl border border-indigo-400/25 bg-black/45 backdrop-blur-2xl text-center space-y-4 max-w-md mx-auto shadow-xl">
+                      <div className="font-mono font-bold text-xl text-white">{formatCurrency(invoice.grand_total)}</div>
                       <RazorpayPayButton
                         isPublic
                         invoiceId={invoice.id}
                         invoiceNumber={invoice.invoice_number}
                         amount={invoice.grand_total}
-                        label={`Pay ${formatCurrency(invoice.grand_total)} with Razorpay`}
-                        sublabel="256-bit Encrypted Official Razorpay Checkout"
+                        label={`Pay ${formatCurrency(invoice.grand_total)}`}
                         className="btn-liquid-glass-primary w-full py-3.5 px-4 rounded-xl font-bold text-xs shadow-[0_0_18px_rgba(20,122,77,0.4)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                         onSuccess={(res) => {
                           setVerifySuccess(true);
                           setMessage(
-                            `Payment verified via Razorpay (${res.razorpay_payment_id})! Receipt updated.`
+                            `Paid (${res.razorpay_payment_id})`
                           );
                           fetchInvoice();
                         }}
@@ -510,19 +438,11 @@ export default function PublicPaymentPage() {
 
                   {/* Pay Later Flow */}
                   {payMethod === "later" && (
-                    <div className="liquid-glass p-6 rounded-3xl border border-white/15 bg-black/40 backdrop-blur-2xl text-center space-y-4 max-w-md mx-auto shadow-xl">
-                      <div className="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mx-auto shadow-[0_0_12px_rgba(245,158,11,0.25)]">
-                        <Clock className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-white text-base">Pay Later</h4>
-                        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                          <strong className="text-white font-mono">{formatCurrency(invoice.grand_total)}</strong> due to <strong className="text-white">{invoice.business?.name}</strong>.
-                        </p>
-                      </div>
+                    <div className="liquid-glass p-6 rounded-3xl border border-white/15 bg-black/40 backdrop-blur-2xl text-center space-y-3 max-w-md mx-auto shadow-xl">
+                      <div className="font-mono font-bold text-xl text-white">{formatCurrency(invoice.grand_total)}</div>
                       <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-300">
                         <Clock className="w-3.5 h-3.5" />
-                        <span>Due Date: {formatDate(invoice.due_date || invoice.date)}</span>
+                        <span>Due: {formatDate(invoice.due_date || invoice.date)}</span>
                       </div>
                     </div>
                   )}

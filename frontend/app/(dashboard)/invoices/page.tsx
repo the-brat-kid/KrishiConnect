@@ -19,7 +19,6 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  QrCode,
   ArrowRight,
   TrendingUp,
   FileSpreadsheet,
@@ -143,17 +142,6 @@ export default function InvoicesPage() {
       });
     } finally {
       setDeletingId(null);
-    }
-  };
-
-  const handleCopyPayLink = (invoiceId: string) => {
-    if (typeof window !== "undefined") {
-      const url = `${window.location.origin}/pay/${invoiceId}`;
-      navigator.clipboard.writeText(url);
-      toast({
-        title: "Link Copied",
-        description: "Customer payment link copied to clipboard.",
-      });
     }
   };
 
@@ -388,15 +376,6 @@ export default function InvoicesPage() {
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
-                        {inv.status !== "paid" && (
-                          <button
-                            onClick={() => handleCopyPayLink(inv.id)}
-                            title="Copy Customer Payment Link"
-                            className="btn-liquid-glass p-2 rounded-xl text-emerald-400 hover:text-white transition-colors"
-                          >
-                            <QrCode className="w-4 h-4" />
-                          </button>
-                        )}
                         <button
                           onClick={() =>
                             setEmailModalTarget({

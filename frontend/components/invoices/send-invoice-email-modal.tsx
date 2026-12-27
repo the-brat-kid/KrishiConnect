@@ -148,7 +148,7 @@ export function SendInvoiceEmailModal({
 
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground px-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>Attaches official GST/Mandi PDF bill &amp; UPI payment link.</span>
+            <span>Attaches official GST/Mandi PDF bill.</span>
           </div>
 
           {/* Actions */}

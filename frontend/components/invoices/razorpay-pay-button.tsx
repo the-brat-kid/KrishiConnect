@@ -51,6 +51,7 @@ export function RazorpayPayButton({
       invoiceNumber,
       amount,
       isPublic,
+      preferredMethod: "card",
       onStageChange: setStage,
       onSuccess: async (verifyRes) => {
         if (!isPublic) {
@@ -79,12 +80,12 @@ export function RazorpayPayButton({
 
   const buttonText =
     stage === "creating"
-      ? "Creating Razorpay Order..."
+      ? "Loading..."
       : stage === "checkout"
-      ? "Complete Payment in Razorpay..."
+      ? "Paying..."
       : stage === "verifying"
-      ? "Verifying Payment Signature..."
-      : label || `Pay ${formatCurrency(amount)} via Razorpay`;
+      ? "Verifying..."
+      : label || `Card • ${formatCurrency(amount)}`;
 
   return (
     <div className="space-y-2 w-full">

@@ -137,6 +137,7 @@ export interface ExecuteRazorpayCheckoutParams {
   invoiceNumber?: string;
   amount?: number;
   isPublic?: boolean;
+  preferredMethod?: "card" | "all";
   onStageChange?: (stage: "idle" | "creating" | "checkout" | "verifying") => void;
   onSuccess?: (result: RazorpayVerifyResponse) => void | Promise<void>;
   onError?: (message: string) => void;
@@ -147,13 +148,14 @@ export interface ExecuteRazorpayCheckoutParams {
  * Shared Razorpay Standard Checkout orchestrator:
  * 1. Creates an official Razorpay order via backend
  * 2. Loads https://checkout.razorpay.com/v1/checkout.js
- * 3. Opens the Razorpay Checkout modal and verifies the returned HMAC signature
+ * 3. Opens the Razorpay Checkout modal (direct Card entry by default) and verifies the returned HMAC signature
  */
 export async function executeRazorpayCheckout({
   invoiceId,
   invoiceNumber,
   amount,
   isPublic = false,
+  preferredMethod = "card",
   onStageChange,
   onSuccess,
   onError,
@@ -223,6 +225,24 @@ export async function executeRazorpayCheckout({
     reportStage("checkout");
     let settled = false;
 
+    const checkoutConfig =
+      preferredMethod === "card"
+        ? {
+            display: {
+              blocks: {
+                card_block: {
+                  name: "Pay with Credit / Debit Card",
+                  instruments: [{ method: "card" }],
+                },
+              },
+              sequence: ["block.card_block"],
+              preferences: {
+                show_default_blocks: false,
+              },
+            },
+          }
+        : undefined;
+
     const rzp = new (window as any).Razorpay({
       key: resolvedKeyId,
       amount: order.amount,
@@ -234,7 +254,9 @@ export async function executeRazorpayCheckout({
         name: order.prefill?.name || undefined,
         email: order.prefill?.email || undefined,
         contact: order.prefill?.contact || undefined,
+        ...(preferredMethod === "card" ? { method: "card" } : {}),
       },
+      ...(checkoutConfig ? { config: checkoutConfig } : {}),
       notes: order.notes || {
         invoice_id: order.invoice_id,
         invoice_number: order.invoice_number,

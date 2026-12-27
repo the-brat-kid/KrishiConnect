@@ -1423,10 +1423,10 @@ export default function ProductsPage() {
                             <SelectValue placeholder="Select mode" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="cash">Cash (Instant Paid)</SelectItem>
-                            <SelectItem value="upi">UPI / Mandi QR (Paid)</SelectItem>
-                            <SelectItem value="razorpay">Razorpay Online (Pay via Checkout)</SelectItem>
-                            <SelectItem value="postpaid">Mandi Khata (Unpaid Credit)</SelectItem>
+                            <SelectItem value="cash">Cash</SelectItem>
+                            <SelectItem value="upi">QR Code</SelectItem>
+                            <SelectItem value="razorpay">Card</SelectItem>
+                            <SelectItem value="postpaid">Pay Later</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>

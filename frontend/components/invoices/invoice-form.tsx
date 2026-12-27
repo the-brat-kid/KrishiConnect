@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Trash2, QrCode, Banknote, Clock, Info, CheckCircle2, UserCheck, Edit3, CreditCard } from "lucide-react";
+import { Plus, Trash2, QrCode, Banknote, Clock, CheckCircle2, UserCheck, Edit3, CreditCard } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { PaymentQR } from "@/components/invoices/payment-qr";
 import { executeRazorpayCheckout } from "@/hooks/use-payments";
@@ -215,17 +215,18 @@ export function InvoiceForm() {
           invoiceId: resolvedInvoiceId,
           amount: grandTotal,
           isPublic: false,
+          preferredMethod: "card",
           onStageChange: setRazorpayStage,
           onSuccess: (verifyRes) => {
             toast({
-              title: "Invoice Paid via Razorpay",
-              description: verifyRes.message || "Payment verified successfully.",
+              title: "Invoice Paid via Card",
+              description: verifyRes.message || "Card payment verified successfully.",
             });
             router.push(`/invoices/${resolvedInvoiceId}`);
           },
           onError: (msg) => {
             toast({
-              title: "Razorpay Payment Notice",
+              title: "Card Payment Notice",
               description: `${msg} Invoice saved as unpaid so you can retry.`,
               variant: "destructive",
             });
@@ -233,7 +234,7 @@ export function InvoiceForm() {
           onDismiss: () => {
             toast({
               title: "Payment Cancelled",
-              description: "Invoice saved as unpaid. Click Pay with Razorpay to retry or view the invoice.",
+              description: "Invoice saved as unpaid. Click Retry Card Payment or open the invoice.",
             });
           },
         });
@@ -430,15 +431,14 @@ export function InvoiceForm() {
       {/* STEP 2: PAYMENT OPTIONS */}
       {step === 2 && (
         <div className="space-y-8 animate-in fade-in duration-300">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <button
               type="button"
-              onClick={() => handlePaymentMethodChange("cash")}
-              className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'cash' ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-emerald-500/50 hover:text-foreground'}`}
+              onClick={() => handlePaymentMethodChange("razorpay")}
+              className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'razorpay' ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200 font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-indigo-400/50 hover:text-foreground'}`}
             >
-              <Banknote className="w-8 h-8 mb-2 text-emerald-400" />
-              <span className="font-semibold text-base">Cash</span>
-              <span className="text-[11px] font-normal text-muted-foreground mt-0.5">Paid in Hand</span>
+              <CreditCard className="w-8 h-8 mb-2 text-indigo-400" />
+              <span className="font-semibold text-base">Card</span>
             </button>
 
             <button
@@ -447,18 +447,16 @@ export function InvoiceForm() {
               className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'upi' ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-emerald-500/50 hover:text-foreground'}`}
             >
               <QrCode className="w-8 h-8 mb-2 text-emerald-400" />
-              <span className="font-semibold text-base">UPI</span>
-              <span className="text-[11px] font-normal text-muted-foreground mt-0.5">GPay / PhonePe / QR</span>
+              <span className="font-semibold text-base">QR Code</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handlePaymentMethodChange("razorpay")}
-              className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'razorpay' ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200 font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-indigo-400/50 hover:text-foreground'}`}
+              onClick={() => handlePaymentMethodChange("cash")}
+              className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'cash' ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-emerald-500/50 hover:text-foreground'}`}
             >
-              <CreditCard className="w-8 h-8 mb-2 text-indigo-400" />
-              <span className="font-semibold text-base">Razorpay</span>
-              <span className="text-[11px] font-normal text-muted-foreground mt-0.5">Cards / UPI / NetBanking</span>
+              <Banknote className="w-8 h-8 mb-2 text-emerald-400" />
+              <span className="font-semibold text-base">Cash</span>
             </button>
 
             <button
@@ -468,7 +466,6 @@ export function InvoiceForm() {
             >
               <Clock className="w-8 h-8 mb-2 text-amber-400" />
               <span className="font-semibold text-base">Pay Later</span>
-              <span className="text-[11px] font-normal text-muted-foreground mt-0.5">Pay after delivery / Ledger</span>
             </button>
           </div>
 
@@ -483,56 +480,28 @@ export function InvoiceForm() {
               {upiPaymentConfirmed && (
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium animate-in fade-in">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Payment confirmed • Invoice will be saved as Paid</span>
+                  <span>Paid</span>
                 </div>
               )}
             </div>
           )}
 
           {paymentMethod === 'postpaid' && (
-            <div className="space-y-4">
-              <div className="liquid-glass p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3 text-amber-300 text-xs">
-                <Info className="w-5 h-5 mt-0.5 text-amber-400 shrink-0" />
-                <p className="leading-relaxed">
-                  This invoice will be marked as <strong className="font-bold underline text-white">Unpaid</strong> and added to your Receivables ledger balance. You can log the payment whenever received.
-                </p>
-              </div>
-              <div className="space-y-1.5 max-w-xs">
-                <Label className="text-xs font-semibold text-muted-foreground">Due Date</Label>
-                <Input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} className="bg-black/40 border border-white/15 rounded-xl" />
-              </div>
+            <div className="space-y-1.5 max-w-xs">
+              <Label className="text-xs font-semibold text-muted-foreground">Due Date</Label>
+              <Input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} className="bg-black/40 border border-white/15 rounded-xl" />
             </div>
           )}
 
-          {paymentMethod === 'cash' && (
-            <div className="liquid-glass p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-3 text-emerald-300 text-xs">
-              <CheckCircle2 className="w-5 h-5 mt-0.5 text-emerald-400 shrink-0" />
-              <p className="leading-relaxed">
-                Funds assumed received in hand. Invoice will be securely stamped as <strong className="font-bold text-white">Paid</strong> in your customer ledger.
-              </p>
-            </div>
-          )}
-
-          {paymentMethod === 'razorpay' && (
-            <div className="liquid-glass p-5 rounded-2xl bg-indigo-500/10 border border-indigo-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-indigo-200 text-xs">
-              <div className="flex items-start gap-3">
-                <CreditCard className="w-5 h-5 mt-0.5 text-indigo-300 shrink-0" />
-                <div className="space-y-1">
-                  <p className="font-bold text-white">Official Razorpay Online Checkout</p>
-                  <p className="leading-relaxed text-indigo-200/85">
-                    Creates the invoice and opens Razorpay Checkout ({formatCurrency(grandTotal)}) supporting UPI, Credit/Debit Cards, NetBanking &amp; Wallets.
-                  </p>
-                </div>
-              </div>
-              {createdRazorpayInvoiceId && (
-                <button
-                  type="button"
-                  onClick={() => router.push(`/invoices/${createdRazorpayInvoiceId}`)}
-                  className="btn-liquid-glass px-3.5 py-2 rounded-xl text-xs font-semibold text-white shrink-0"
-                >
-                  View Saved Invoice
-                </button>
-              )}
+          {paymentMethod === 'razorpay' && createdRazorpayInvoiceId && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => router.push(`/invoices/${createdRazorpayInvoiceId}`)}
+                className="btn-liquid-glass px-3.5 py-2 rounded-xl text-xs font-semibold text-white"
+              >
+                Open Invoice
+              </button>
             </div>
           )}
 
@@ -542,7 +511,7 @@ export function InvoiceForm() {
               onClick={() => setStep(1)}
               className="btn-liquid-glass px-4 py-2.5 rounded-xl text-xs font-semibold text-foreground hover:text-white transition-all"
             >
-              Back to Details
+              Back
             </button>
             <button
               type="submit"
@@ -550,20 +519,20 @@ export function InvoiceForm() {
               className="btn-liquid-glass-primary px-6 py-2.5 rounded-xl text-sm font-bold text-white shadow-[0_0_20px_rgba(20,122,77,0.4)] transition-all cursor-pointer disabled:opacity-60"
             >
               {paymentMethod === 'postpaid'
-                ? 'Save as Pay Later (Unpaid)'
+                ? 'Save (Pay Later)'
                 : paymentMethod === 'upi'
-                  ? (upiPaymentConfirmed ? 'Complete & Mark as Paid (UPI)' : 'Save as Unpaid (UPI)')
+                  ? (upiPaymentConfirmed ? 'Save (Paid)' : 'Save (Unpaid)')
                   : paymentMethod === 'razorpay'
                     ? (razorpayStage === 'creating'
-                        ? 'Creating Razorpay Order...'
+                        ? 'Loading...'
                         : razorpayStage === 'checkout'
-                          ? 'Complete in Razorpay...'
+                          ? 'Paying...'
                           : razorpayStage === 'verifying'
-                            ? 'Verifying Payment...'
+                            ? 'Verifying...'
                             : createdRazorpayInvoiceId
-                              ? 'Retry Payment with Razorpay'
-                              : 'Create & Pay via Razorpay')
-                    : 'Complete & Mark as Paid (Cash)'}
+                              ? 'Retry Card'
+                              : 'Pay with Card')
+                    : 'Save (Cash Paid)'}
             </button>
           </div>
         </div>
