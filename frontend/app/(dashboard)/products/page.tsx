@@ -528,7 +528,7 @@ export default function ProductsPage() {
           },
         ],
         payment_method: invoicePaymentMethod,
-        status: invoicePaymentMethod === "postpaid" ? "unpaid" : "paid",
+        status: (invoicePaymentMethod === "postpaid" || invoicePaymentMethod === "razorpay") ? "unpaid" : "paid",
         notes: `Auction winning bid accepted on Lot #${acceptBidItem.sku}. Sold to ${trimmedName}.`,
       };
 
@@ -1425,6 +1425,7 @@ export default function ProductsPage() {
                           <SelectContent>
                             <SelectItem value="cash">Cash (Instant Paid)</SelectItem>
                             <SelectItem value="upi">UPI / Mandi QR (Paid)</SelectItem>
+                            <SelectItem value="razorpay">Razorpay Online (Pay via Checkout)</SelectItem>
                             <SelectItem value="postpaid">Mandi Khata (Unpaid Credit)</SelectItem>
                           </SelectContent>
                         </Select>

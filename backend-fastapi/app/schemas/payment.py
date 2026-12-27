@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, Union
+from typing import Optional, Union, Dict
 from uuid import UUID
 from datetime import datetime
 
@@ -11,7 +11,51 @@ class PaymentVerify(BaseModel):
     razorpay_order_id: str
     razorpay_payment_id: str
     razorpay_signature: str
+    invoice_id: Optional[Union[UUID, str]] = None
+
+class RazorpayConfigResponse(BaseModel):
+    key_id: str
+    currency: str = "INR"
+    is_configured: bool
+    mode: str
+
+class RazorpayOrderCreateRequest(BaseModel):
     invoice_id: Union[UUID, str]
+    amount: Optional[float] = None
+    currency: str = "INR"
+
+class RazorpayPrefill(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    contact: Optional[str] = None
+
+class RazorpayOrderResponse(BaseModel):
+    id: str
+    order_id: str
+    amount: int
+    amount_inr: float
+    currency: str
+    receipt: str
+    status: str
+    key_id: str
+    invoice_id: str
+    invoice_number: str
+    business_name: str
+    prefill: Optional[RazorpayPrefill] = None
+    notes: Optional[Dict[str, str]] = None
+    is_simulated: bool = False
+
+class RazorpayVerifyResponse(BaseModel):
+    success: bool
+    status: str
+    invoice_id: str
+    payment_id: Optional[str] = None
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    amount: Optional[float] = None
+    currency: Optional[str] = None
+    method: Optional[str] = None
+    message: str
 
 class StripeCheckoutSessionCreate(BaseModel):
     invoice_id: Union[UUID, str]

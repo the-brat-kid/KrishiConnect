@@ -1,3 +1,5 @@
+import asyncio
+import json
 import logging
 import time
 import re
@@ -20,6 +22,11 @@ from app.schemas.payment import (
     PaymentCreateOrder,
     PaymentVerify,
     PaymentResponse,
+    RazorpayConfigResponse,
+    RazorpayOrderCreateRequest,
+    RazorpayPrefill,
+    RazorpayOrderResponse,
+    RazorpayVerifyResponse,
     StripeCheckoutSessionCreate,
     StripeCheckoutSessionResponse,
     StripeVerifyRequest,
@@ -31,7 +38,15 @@ from app.schemas.payment import (
     UpiConfirmPaidRequest,
     PublicCashConfirmRequest,
 )
-from app.services.razorpay_service import create_order, verify_signature
+from app.services.razorpay_service import (
+    create_order,
+    verify_signature,
+    is_razorpay_configured,
+    get_razorpay_mode,
+    fetch_payment,
+    fetch_order,
+    verify_webhook_signature,
+)
 from app.services.stripe_service import (
     create_checkout_session,
     verify_checkout_session,
@@ -732,8 +747,376 @@ async def public_confirm_cash(
 
 
 # ==========================================
-# RAZORPAY / MANUAL / LEGACY ENDPOINTS
+# RAZORPAY OFFICIAL PAYMENT GATEWAY ENDPOINTS
 # ==========================================
+
+
+async def _create_razorpay_order_for_invoice(
+    invoice: Invoice,
+    db: AsyncSession,
+    requested_amount: Optional[float] = None,
+    currency: str = "INR",
+    allow_amount_override: bool = False,
+) -> RazorpayOrderResponse:
+    if invoice.status == "paid":
+        raise HTTPException(status_code=400, detail="This invoice has already been paid")
+
+    grand_total = float(invoice.grand_total or 0.0)
+    payable_amount = (
+        float(requested_amount)
+        if allow_amount_override and requested_amount is not None and requested_amount > 0
+        else grand_total
+    )
+    if payable_amount < 1.0:
+        raise HTTPException(
+            status_code=400,
+            detail="Minimum online payment amount via Razorpay is ₹1.00.",
+        )
+
+    receipt = f"inv_{invoice.invoice_number}"[:40]
+    notes = {
+        "invoice_id": str(invoice.id),
+        "invoice_number": str(invoice.invoice_number),
+        "business_profile_id": str(invoice.business_profile_id),
+    }
+
+    try:
+        order_data = await asyncio.to_thread(
+            create_order,
+            payable_amount,
+            receipt,
+            currency,
+            notes,
+        )
+    except ValueError as val_err:
+        raise HTTPException(status_code=400, detail=str(val_err))
+    except Exception as exc:
+        logger.error(
+            "Razorpay order creation failed for invoice %s: %s",
+            invoice.id,
+            exc,
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=f"Razorpay order creation failed: {str(exc)}",
+        )
+
+    order_id = order_data.get("id")
+    payment = Payment(
+        business_profile_id=invoice.business_profile_id,
+        invoice_id=invoice.id,
+        amount=payable_amount,
+        payment_method="razorpay",
+        currency=(order_data.get("currency") or currency or "INR").lower(),
+        razorpay_order_id=order_id,
+        status="created",
+    )
+    db.add(payment)
+    await db.commit()
+    await db.refresh(payment)
+
+    business_name = (
+        invoice.business_profile.business_name
+        if getattr(invoice, "business_profile", None) and invoice.business_profile.business_name
+        else "KrishiConnect"
+    )
+    customer = getattr(invoice, "customer", None)
+    raw_phone = (customer.phone or "").strip() if customer and customer.phone else None
+    prefill = RazorpayPrefill(
+        name=customer.name if customer else None,
+        email=customer.email if customer else None,
+        contact=raw_phone,
+    )
+
+    return RazorpayOrderResponse(
+        id=order_id,
+        order_id=order_id,
+        amount=int(order_data.get("amount", int(round(payable_amount * 100)))),
+        amount_inr=round(payable_amount, 2),
+        currency=(order_data.get("currency") or "INR").upper(),
+        receipt=order_data.get("receipt") or receipt,
+        status=order_data.get("status") or "created",
+        key_id=(
+            settings.RAZORPAY_KEY_ID.strip()
+            if is_razorpay_configured()
+            else "rzp_test_simulated"
+        ),
+        invoice_id=invoice.id,
+        invoice_number=invoice.invoice_number,
+        business_name=business_name,
+        prefill=prefill,
+        notes=notes,
+        is_simulated=bool(order_data.get("is_simulated", False)),
+    )
+
+
+async def _verify_and_settle_razorpay_payment(
+    req: PaymentVerify,
+    db: AsyncSession,
+    business_profile_id: Optional[str] = None,
+) -> RazorpayVerifyResponse:
+    query = select(Payment).where(Payment.razorpay_order_id == req.razorpay_order_id)
+    if business_profile_id:
+        query = query.where(Payment.business_profile_id == business_profile_id)
+    res = await db.execute(query)
+    payment = res.scalars().first()
+    if not payment:
+        raise HTTPException(status_code=404, detail="Razorpay payment order not found")
+
+    if req.invoice_id and str(req.invoice_id) != str(payment.invoice_id):
+        raise HTTPException(status_code=400, detail="Order does not match the specified invoice")
+
+    if not verify_signature(
+        req.razorpay_order_id,
+        req.razorpay_payment_id,
+        req.razorpay_signature,
+    ):
+        raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
+
+    rp_method: Optional[str] = None
+    rp_payment = await asyncio.to_thread(fetch_payment, req.razorpay_payment_id)
+    if rp_payment:
+        rp_order_id = rp_payment.get("order_id")
+        if rp_order_id and rp_order_id != req.razorpay_order_id:
+            raise HTTPException(status_code=400, detail="Payment order ID mismatch")
+        rp_status = (rp_payment.get("status") or "").lower()
+        if rp_status == "failed":
+            payment.status = "failed"
+            payment.razorpay_payment_id = req.razorpay_payment_id
+            await db.commit()
+            raise HTTPException(status_code=400, detail="Payment failed at Razorpay gateway")
+        rp_method = rp_payment.get("method")
+
+    payment.status = "paid"
+    payment.payment_method = "razorpay"
+    payment.razorpay_payment_id = req.razorpay_payment_id
+    payment.razorpay_signature = req.razorpay_signature
+
+    inv_res = await db.execute(select(Invoice).where(Invoice.id == payment.invoice_id))
+    invoice = inv_res.scalars().first()
+    if invoice:
+        invoice.status = "paid"
+        invoice.payment_method = "razorpay"
+
+    await db.commit()
+    return RazorpayVerifyResponse(
+        success=True,
+        status="paid",
+        invoice_id=payment.invoice_id,
+        payment_id=payment.id,
+        razorpay_order_id=req.razorpay_order_id,
+        razorpay_payment_id=req.razorpay_payment_id,
+        amount=payment.amount,
+        currency=(payment.currency or "INR").upper(),
+        method=rp_method,
+        message="Payment verified via Razorpay. Invoice marked as Paid.",
+    )
+
+
+@router.get("/razorpay/config", response_model=RazorpayConfigResponse)
+async def get_razorpay_config():
+    """Returns the public Razorpay Key ID and operating mode for frontend Checkout.js."""
+    configured = is_razorpay_configured()
+    return RazorpayConfigResponse(
+        key_id=settings.RAZORPAY_KEY_ID.strip() if configured else "rzp_test_simulated",
+        currency="INR",
+        is_configured=configured,
+        mode=get_razorpay_mode(),
+    )
+
+
+@router.post("/razorpay/create-order", response_model=RazorpayOrderResponse)
+async def create_razorpay_order(
+    req: RazorpayOrderCreateRequest,
+    profile: BusinessProfile = Depends(get_current_business_profile),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Authenticated vendor endpoint: creates an official Razorpay Order for an invoice.
+    """
+    res = await db.execute(
+        select(Invoice)
+        .where(
+            Invoice.id == str(req.invoice_id),
+            Invoice.business_profile_id == profile.id,
+        )
+        .options(selectinload(Invoice.customer), selectinload(Invoice.business_profile))
+    )
+    invoice = res.scalars().first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    order_response = await _create_razorpay_order_for_invoice(
+        invoice=invoice,
+        db=db,
+        requested_amount=req.amount,
+        currency=req.currency,
+        allow_amount_override=True,
+    )
+    await log_audit(
+        "create_razorpay_order",
+        current_user.id,
+        profile.id,
+        "payment",
+        order_response.order_id,
+        {"invoice_id": invoice.id, "amount_inr": order_response.amount_inr},
+    )
+    return order_response
+
+
+@router.post("/public/razorpay/create-order", response_model=RazorpayOrderResponse)
+async def create_public_razorpay_order(
+    req: RazorpayOrderCreateRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Public buyer endpoint: creates an official Razorpay Order for an invoice on /pay/[id].
+    Always uses authoritative server-side invoice grand_total.
+    """
+    res = await db.execute(
+        select(Invoice)
+        .where(Invoice.id == str(req.invoice_id))
+        .options(selectinload(Invoice.customer), selectinload(Invoice.business_profile))
+    )
+    invoice = res.scalars().first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    return await _create_razorpay_order_for_invoice(
+        invoice=invoice,
+        db=db,
+        currency=req.currency,
+        allow_amount_override=False,
+    )
+
+
+@router.post("/razorpay/verify", response_model=RazorpayVerifyResponse)
+async def verify_razorpay_payment(
+    req: PaymentVerify,
+    profile: BusinessProfile = Depends(get_current_business_profile),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Authenticated vendor endpoint: verifies Razorpay Checkout signature and settles invoice."""
+    result = await _verify_and_settle_razorpay_payment(
+        req=req,
+        db=db,
+        business_profile_id=profile.id,
+    )
+    await log_audit(
+        "verify_razorpay_payment",
+        current_user.id,
+        profile.id,
+        "payment",
+        result.payment_id or req.razorpay_payment_id,
+        {
+            "status": "paid",
+            "razorpay_order_id": req.razorpay_order_id,
+            "razorpay_payment_id": req.razorpay_payment_id,
+        },
+    )
+    return result
+
+
+@router.post("/public/razorpay/verify", response_model=RazorpayVerifyResponse)
+async def verify_public_razorpay_payment(
+    req: PaymentVerify,
+    db: AsyncSession = Depends(get_db),
+):
+    """Public buyer endpoint: cryptographically verifies Razorpay signature and settles invoice."""
+    return await _verify_and_settle_razorpay_payment(req=req, db=db)
+
+
+@router.post("/razorpay/webhook")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(None, alias="x-razorpay-signature"),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Official Razorpay Webhook Handler:
+    Verifies X-Razorpay-Signature (or authenticates via Razorpay API when webhook secret is unset)
+    and updates Payment + Invoice records for payment.captured, order.paid, and payment.failed.
+    """
+    body_bytes = await request.body()
+    body_str = body_bytes.decode("utf-8", errors="ignore")
+
+    try:
+        event = json.loads(body_str)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    webhook_secret_set = bool(
+        (settings.RAZORPAY_WEBHOOK_SECRET or "").strip()
+        and "your_webhook" not in settings.RAZORPAY_WEBHOOK_SECRET.lower()
+    )
+    if webhook_secret_set:
+        if not verify_webhook_signature(body_str, x_razorpay_signature or ""):
+            raise HTTPException(status_code=400, detail="Invalid Razorpay webhook signature")
+
+    event_type = event.get("event", "")
+    payload_obj = event.get("payload", {})
+    payment_entity = payload_obj.get("payment", {}).get("entity", {})
+    order_entity = payload_obj.get("order", {}).get("entity", {})
+
+    order_id = payment_entity.get("order_id") or order_entity.get("id")
+    payment_id = payment_entity.get("id")
+    notes = payment_entity.get("notes") or order_entity.get("notes") or {}
+    invoice_id = notes.get("invoice_id") if isinstance(notes, dict) else None
+
+    if not webhook_secret_set and is_razorpay_configured():
+        # Double-check with Razorpay REST API directly so unsigned requests cannot forge state
+        verified_via_api = False
+        if payment_id:
+            rp_pay = await asyncio.to_thread(fetch_payment, payment_id)
+            if rp_pay and rp_pay.get("id") == payment_id:
+                rp_order_match = (not order_id) or (not rp_pay.get("order_id")) or (rp_pay.get("order_id") == order_id)
+                if rp_order_match and event_type in ("payment.captured", "order.paid") and rp_pay.get("status") in ("captured", "authorized"):
+                    verified_via_api = True
+                elif rp_order_match and event_type == "payment.failed" and rp_pay.get("status") == "failed":
+                    verified_via_api = True
+        elif order_id:
+            rp_ord = await asyncio.to_thread(fetch_order, order_id)
+            if rp_ord and rp_ord.get("id") == order_id and rp_ord.get("status") == "paid":
+                verified_via_api = True
+
+        if not verified_via_api:
+            raise HTTPException(status_code=400, detail="Could not authenticate Razorpay webhook event")
+
+    logger.info("Received Razorpay webhook event: %s (order=%s, payment=%s)", event_type, order_id, payment_id)
+
+    payment = None
+    if order_id:
+        res = await db.execute(select(Payment).where(Payment.razorpay_order_id == order_id))
+        payment = res.scalars().first()
+
+    if event_type in ("payment.captured", "order.paid"):
+        if payment:
+            payment.status = "paid"
+            payment.payment_method = "razorpay"
+            if payment_id:
+                payment.razorpay_payment_id = payment_id
+            invoice_id = payment.invoice_id
+
+        if invoice_id:
+            inv_res = await db.execute(select(Invoice).where(Invoice.id == invoice_id))
+            invoice = inv_res.scalars().first()
+            if invoice:
+                invoice.status = "paid"
+                invoice.payment_method = "razorpay"
+
+        await db.commit()
+    elif event_type == "payment.failed":
+        if payment and payment.status != "paid":
+            payment.status = "failed"
+            if payment_id:
+                payment.razorpay_payment_id = payment_id
+            await db.commit()
+
+    return {"status": "ok", "event": event_type}
+
 
 @router.post("/create-order")
 async def create_payment_order(
@@ -742,27 +1125,31 @@ async def create_payment_order(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """Legacy Razorpay create-order endpoint preserved for backward compatibility."""
     res = await db.execute(
-        select(Invoice).where(Invoice.id == str(req.invoice_id), Invoice.business_profile_id == profile.id)
+        select(Invoice)
+        .where(Invoice.id == str(req.invoice_id), Invoice.business_profile_id == profile.id)
+        .options(selectinload(Invoice.customer), selectinload(Invoice.business_profile))
     )
     invoice = res.scalars().first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
 
-    order_data = create_order(req.amount, f"Receipt for {invoice.invoice_number}")
-    payment = Payment(
-        business_profile_id=profile.id,
-        invoice_id=invoice.id,
-        amount=req.amount,
-        payment_method="razorpay",
-        razorpay_order_id=order_data.get("id"),
-        status="created",
+    order_response = await _create_razorpay_order_for_invoice(
+        invoice=invoice,
+        db=db,
+        requested_amount=req.amount,
+        allow_amount_override=True,
     )
-    db.add(payment)
-    await db.commit()
-    await db.refresh(payment)
-    await log_audit("create_payment_order", current_user.id, profile.id, "payment", payment.id, {})
-    return order_data
+    await log_audit(
+        "create_payment_order",
+        current_user.id,
+        profile.id,
+        "payment",
+        order_response.order_id,
+        {"invoice_id": invoice.id},
+    )
+    return order_response.model_dump()
 
 
 @router.post("/verify")
@@ -772,42 +1159,39 @@ async def verify_payment(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    res = await db.execute(
-        select(Payment).where(
-            Payment.razorpay_order_id == req.razorpay_order_id,
-            Payment.business_profile_id == profile.id,
-        )
+    """Legacy Razorpay verify endpoint preserved for backward compatibility."""
+    result = await _verify_and_settle_razorpay_payment(
+        req=req,
+        db=db,
+        business_profile_id=profile.id,
     )
-    payment = res.scalars().first()
-    if not payment:
-        raise HTTPException(status_code=404, detail="Payment not found")
-
-    if verify_signature(req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature):
-        payment.status = "paid"
-        payment.razorpay_payment_id = req.razorpay_payment_id
-        payment.razorpay_signature = req.razorpay_signature
-
-        inv_res = await db.execute(select(Invoice).where(Invoice.id == payment.invoice_id))
-        invoice = inv_res.scalars().first()
-        if invoice:
-            invoice.status = "paid"
-
-        await db.commit()
-        await log_audit(
-            "verify_payment",
-            current_user.id,
-            profile.id,
-            "payment",
-            payment.id,
-            {"status": "paid"},
-        )
-        return {"status": "success"}
-    raise HTTPException(status_code=400, detail="Invalid signature")
+    await log_audit(
+        "verify_payment",
+        current_user.id,
+        profile.id,
+        "payment",
+        result.payment_id or req.razorpay_payment_id,
+        {"status": "paid"},
+    )
+    return {
+        "status": "success",
+        "success": True,
+        "payment_status": result.status,
+        "invoice_id": result.invoice_id,
+        "payment_id": result.payment_id,
+        "razorpay_order_id": result.razorpay_order_id,
+        "razorpay_payment_id": result.razorpay_payment_id,
+    }
 
 
 @router.post("/webhook")
-async def razorpay_webhook():
-    return {"status": "ok"}
+async def razorpay_legacy_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(None, alias="x-razorpay-signature"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Legacy Razorpay webhook alias."""
+    return await razorpay_webhook(request=request, x_razorpay_signature=x_razorpay_signature, db=db)
 
 
 @router.get("/invoice/{invoice_id}", response_model=List[PaymentResponse])

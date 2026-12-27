@@ -8,6 +8,7 @@ import { useCustomers } from "@/hooks/use-customers";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { PaymentQR } from "@/components/invoices/payment-qr";
+import { RazorpayPayButton } from "@/components/invoices/razorpay-pay-button";
 import { InvoiceSheet } from "@/components/invoices/invoice-sheet";
 import { SendInvoiceEmailModal } from "@/components/invoices/send-invoice-email-modal";
 import { LiquidConfirmModal } from "@/components/ui/liquid-confirm-modal";
@@ -268,7 +269,7 @@ export default function InvoiceDetailPage() {
                 </h2>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                {status === "paid" ? "Invoice is settled in ledger" : "Collect payment via UPI, Cash, or Pay Later"}
+                {status === "paid" ? "Invoice is settled in ledger" : "Collect payment via UPI, Razorpay, Cash, or Pay Later"}
               </p>
             </div>
 
@@ -311,6 +312,21 @@ export default function InvoiceDetailPage() {
                     <QrCode className="h-5 w-5 text-white" />
                     <span>Pay via UPI (GPay / PhonePe / QR)</span>
                   </button>
+
+                  {/* Official Razorpay Online Checkout Button */}
+                  <RazorpayPayButton
+                    invoiceId={invoice.id}
+                    invoiceNumber={invoice.invoice_number}
+                    amount={invoice.grand_total}
+                    label="Pay Online via Razorpay (Cards / UPI)"
+                    sublabel="Official Razorpay Gateway • Cards, UPI & NetBanking"
+                    onSuccess={async (res) => {
+                      await refetch();
+                      setVerificationMessage(
+                        `Payment verified via Razorpay (${res.razorpay_payment_id})! Invoice marked as Paid.`
+                      );
+                    }}
+                  />
 
                   {/* Cash Payment Button */}
                   <button

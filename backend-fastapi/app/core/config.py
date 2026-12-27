@@ -1,7 +1,11 @@
 import os
 import base64
+from pathlib import Path
 from typing import List, Optional
 from pydantic_settings import BaseSettings
+
+_BACKEND_ENV = Path(__file__).resolve().parents[2] / ".env"
+_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "KrishiConnect API"
@@ -35,6 +39,7 @@ class Settings(BaseSettings):
     # Razorpay
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
+    RAZORPAY_WEBHOOK_SECRET: str = ""
 
     # Stripe
     STRIPE_SECRET_KEY: str = ""
@@ -112,6 +117,6 @@ class Settings(BaseSettings):
     class Config:
         case_sensitive = True
         extra = "ignore"
-        env_file = [".env", "../.env"]
+        env_file = [str(_ROOT_ENV), str(_BACKEND_ENV), ".env", "../.env"]
 
 settings = Settings()

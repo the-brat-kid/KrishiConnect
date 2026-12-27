@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Plus, Trash2, QrCode, Banknote, Clock, Info, CheckCircle2, UserCheck, Edit3, CreditCard } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { PaymentQR } from "@/components/invoices/payment-qr";
+import { executeRazorpayCheckout } from "@/hooks/use-payments";
 
 export function InvoiceForm() {
   const router = useRouter();
@@ -30,6 +31,8 @@ export function InvoiceForm() {
   const [step, setStep] = useState<number>(1);
   const [paymentMethod, setPaymentMethod] = useState<string>("upi");
   const [upiPaymentConfirmed, setUpiPaymentConfirmed] = useState(false);
+  const [razorpayStage, setRazorpayStage] = useState<"idle" | "creating" | "checkout" | "verifying">("idle");
+  const [createdRazorpayInvoiceId, setCreatedRazorpayInvoiceId] = useState<string | null>(null);
 
   // Customer State: Direct Name Input by default + Saved Selection
   const [customerMode, setCustomerMode] = useState<"write" | "select">("write");
@@ -180,23 +183,63 @@ export function InvoiceForm() {
         });
       }
 
-      let finalStatus = "unpaid";
-      if (paymentMethod === "cash") finalStatus = "paid";
-      if (paymentMethod === "upi") finalStatus = upiPaymentConfirmed ? "paid" : "unpaid";
-      if (paymentMethod === "postpaid" || paymentMethod === "later") finalStatus = "unpaid";
+      let resolvedInvoiceId = createdRazorpayInvoiceId;
 
-      const invoiceData = {
-        customer_id: resolvedCustomerId,
-        date,
-        due_date: (paymentMethod === "postpaid" || paymentMethod === "later") ? dueDate : date,
-        items: items.map(({ id, ...rest }) => rest),
-        discount_type: discount > 0 ? "fixed" : null,
-        discount_value: discount > 0 ? discount : null,
-        payment_method: paymentMethod,
-        status: finalStatus
-      };
+      if (!resolvedInvoiceId) {
+        let finalStatus = "unpaid";
+        if (paymentMethod === "cash") finalStatus = "paid";
+        if (paymentMethod === "upi") finalStatus = upiPaymentConfirmed ? "paid" : "unpaid";
+        if (paymentMethod === "postpaid" || paymentMethod === "later") finalStatus = "unpaid";
+        if (paymentMethod === "razorpay") finalStatus = "unpaid";
 
-      const created = await createInvoice(invoiceData);
+        const invoiceData = {
+          customer_id: resolvedCustomerId,
+          date,
+          due_date: (paymentMethod === "postpaid" || paymentMethod === "later") ? dueDate : date,
+          items: items.map(({ id, ...rest }) => rest),
+          discount_type: discount > 0 ? "fixed" : null,
+          discount_value: discount > 0 ? discount : null,
+          payment_method: paymentMethod,
+          status: finalStatus
+        };
+
+        const created = await createInvoice(invoiceData);
+        resolvedInvoiceId = created.id;
+        if (paymentMethod === "razorpay") {
+          setCreatedRazorpayInvoiceId(created.id);
+        }
+      }
+
+      if (paymentMethod === "razorpay" && resolvedInvoiceId) {
+        await executeRazorpayCheckout({
+          invoiceId: resolvedInvoiceId,
+          amount: grandTotal,
+          isPublic: false,
+          onStageChange: setRazorpayStage,
+          onSuccess: (verifyRes) => {
+            toast({
+              title: "Invoice Paid via Razorpay",
+              description: verifyRes.message || "Payment verified successfully.",
+            });
+            router.push(`/invoices/${resolvedInvoiceId}`);
+          },
+          onError: (msg) => {
+            toast({
+              title: "Razorpay Payment Notice",
+              description: `${msg} Invoice saved as unpaid so you can retry.`,
+              variant: "destructive",
+            });
+          },
+          onDismiss: () => {
+            toast({
+              title: "Payment Cancelled",
+              description: "Invoice saved as unpaid. Click Pay with Razorpay to retry or view the invoice.",
+            });
+          },
+        });
+        return;
+      }
+
       toast({ title: "Success", description: "Invoice created successfully" });
       router.push('/invoices');
     } catch (error: any) {
@@ -387,7 +430,7 @@ export function InvoiceForm() {
       {/* STEP 2: PAYMENT OPTIONS */}
       {step === 2 && (
         <div className="space-y-8 animate-in fade-in duration-300">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <button
               type="button"
               onClick={() => handlePaymentMethodChange("cash")}
@@ -406,6 +449,16 @@ export function InvoiceForm() {
               <QrCode className="w-8 h-8 mb-2 text-emerald-400" />
               <span className="font-semibold text-base">UPI</span>
               <span className="text-[11px] font-normal text-muted-foreground mt-0.5">GPay / PhonePe / QR</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handlePaymentMethodChange("razorpay")}
+              className={`liquid-glass flex flex-col items-center justify-center p-6 rounded-2xl border transition-all duration-200 cursor-pointer ${paymentMethod === 'razorpay' ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200 font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] scale-[1.02]' : 'border-white/10 text-muted-foreground hover:border-indigo-400/50 hover:text-foreground'}`}
+            >
+              <CreditCard className="w-8 h-8 mb-2 text-indigo-400" />
+              <span className="font-semibold text-base">Razorpay</span>
+              <span className="text-[11px] font-normal text-muted-foreground mt-0.5">Cards / UPI / NetBanking</span>
             </button>
 
             <button
@@ -460,6 +513,29 @@ export function InvoiceForm() {
             </div>
           )}
 
+          {paymentMethod === 'razorpay' && (
+            <div className="liquid-glass p-5 rounded-2xl bg-indigo-500/10 border border-indigo-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-indigo-200 text-xs">
+              <div className="flex items-start gap-3">
+                <CreditCard className="w-5 h-5 mt-0.5 text-indigo-300 shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-bold text-white">Official Razorpay Online Checkout</p>
+                  <p className="leading-relaxed text-indigo-200/85">
+                    Creates the invoice and opens Razorpay Checkout ({formatCurrency(grandTotal)}) supporting UPI, Credit/Debit Cards, NetBanking &amp; Wallets.
+                  </p>
+                </div>
+              </div>
+              {createdRazorpayInvoiceId && (
+                <button
+                  type="button"
+                  onClick={() => router.push(`/invoices/${createdRazorpayInvoiceId}`)}
+                  className="btn-liquid-glass px-3.5 py-2 rounded-xl text-xs font-semibold text-white shrink-0"
+                >
+                  View Saved Invoice
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="flex justify-between items-center pt-6 border-t border-white/10 mt-8">
             <button
               type="button"
@@ -470,13 +546,24 @@ export function InvoiceForm() {
             </button>
             <button
               type="submit"
-              className="btn-liquid-glass-primary px-6 py-2.5 rounded-xl text-sm font-bold text-white shadow-[0_0_20px_rgba(20,122,77,0.4)] transition-all cursor-pointer"
+              disabled={razorpayStage !== 'idle'}
+              className="btn-liquid-glass-primary px-6 py-2.5 rounded-xl text-sm font-bold text-white shadow-[0_0_20px_rgba(20,122,77,0.4)] transition-all cursor-pointer disabled:opacity-60"
             >
               {paymentMethod === 'postpaid'
                 ? 'Save as Pay Later (Unpaid)'
                 : paymentMethod === 'upi'
                   ? (upiPaymentConfirmed ? 'Complete & Mark as Paid (UPI)' : 'Save as Unpaid (UPI)')
-                  : 'Complete & Mark as Paid (Cash)'}
+                  : paymentMethod === 'razorpay'
+                    ? (razorpayStage === 'creating'
+                        ? 'Creating Razorpay Order...'
+                        : razorpayStage === 'checkout'
+                          ? 'Complete in Razorpay...'
+                          : razorpayStage === 'verifying'
+                            ? 'Verifying Payment...'
+                            : createdRazorpayInvoiceId
+                              ? 'Retry Payment with Razorpay'
+                              : 'Create & Pay via Razorpay')
+                    : 'Complete & Mark as Paid (Cash)'}
             </button>
           </div>
         </div>

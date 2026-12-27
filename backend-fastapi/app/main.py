@@ -41,6 +41,7 @@ async def lifespan(app: FastAPI):
         "CREATE INDEX IF NOT EXISTS ix_payments_invoice_status ON payments (invoice_id, status)",
         "CREATE INDEX IF NOT EXISTS ix_payments_bp_status ON payments (business_profile_id, status)",
         "CREATE INDEX IF NOT EXISTS ix_payments_bp_created ON payments (business_profile_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS ix_payments_razorpay_order ON payments (razorpay_order_id)",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_status VARCHAR DEFAULT 'PENDING'",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_verified_at TIMESTAMP",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS kyc_name VARCHAR",
